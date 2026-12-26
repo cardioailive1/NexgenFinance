@@ -59,7 +59,8 @@ futures and options orders carry `manualIndicator` and `extOperator`.
 2. IBKR issues the consumer key. Set `IBKR_CONSUMER_KEY`, the two RSA private keys and
    `IBKR_DH_PRIME` (hex) in Render. Register the callback
    `https://<your-host>/api/trading/ibkr/callback` and set it as `IBKR_CALLBACK_URL`.
-3. For your own account, set `IBKR_PAPER_ACCESS_TOKEN` and `IBKR_PAPER_ACCESS_SECRET`.
+3. For your own account (IBKR offers OAuth to advisors, organizations, introducing brokers and vendors,
+   so a personal individual account may not qualify), set `IBKR_PAPER_ACCESS_TOKEN` and `IBKR_PAPER_ACCESS_SECRET`.
    IBKR paper account numbers start with `D`; a mismatch with the chosen mode is refused.
 
 ### Compliance checklist (your lawyer and compliance officer, not the code)
