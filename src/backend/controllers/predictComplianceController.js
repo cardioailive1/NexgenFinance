@@ -1,14 +1,18 @@
 'use strict';
-/** Regulated flow on simulated money: identity, funds, approvals, surveillance and records. */
+/** Regulated flow (test and live): identity, funds, approvals, surveillance and records. */
 const { v4: uuidv4 } = require('uuid');
 const config = require('../config');
 const rules = require('../services/predict/regulated');
 const store = require('../services/predict/store');
+const live = require('../services/predict/live');
+const logger = require('../utils/logger');
 const { encrypt } = require('../services/encryptionService');
-const { handle: base, stop, audit, summary } = require('./predictController');
+const { handle: base, stop, audit, summary, version } = require('./predictController');
 
-/** These routes exist only in test mode. */
-const handle = (fn, opts) => base((req, ctx) => (store.test() ? fn(req, ctx) : stop('Available in test mode only')), opts);
+/** These routes exist only in test and live mode. */
+const handle = (fn, opts) => base((req, ctx) => (store.regulated() ? fn(req, ctx) : stop('Not available in practice mode')), opts);
+/** Live mode takes no personal details or money until it is configured and switched on. */
+const requireOpen = async (db) => { if (live.live() && !live.open(await store.settings(db))) stop('Real-money trading is not open'); };
 const customer = (fn) => handle((req, ctx) => (ctx.admin ? stop('Administrators cannot hold customer accounts') : fn(req, ctx)));
 const admin = (fn) => handle(fn, { adminOnly: true });
 
@@ -27,8 +31,12 @@ async function cancelAllOrders(db, uid) {
 }
 
 exports.verify = customer(async (req, ctx) => {
-  const r = rules.screenIdentity(req.body || {}, config.predict.allowedStates, Date.now());
+  const r = rules.screenIdentity(req.body || {}, config.predict.allowedStates, Date.now(), { simulated: !live.live() });
+  // Live: our age and state checks only screen out; the provider decides who is approved.
+  const external = live.live() && r.status === 'approved';
+  if (external) Object.assign(r, { status: 'pending', reason: 'Waiting for the identity check' });
   await mine(ctx, async (db, a) => {
+    await requireOpen(db);
     if (a.kyc?.status === 'approved') stop('Your identity is already verified');
     if (a.kyc?.status === 'pending') stop('Your details are waiting for review');
     // Identity details are stored encrypted. A real vendor would hold documents and ID numbers.
@@ -36,36 +44,71 @@ exports.verify = customer(async (req, ctx) => {
     await store.record(db, 'identity', { uid: ctx.user.id, status: r.status, reason: r.reason, state: r.identity.state });
   });
   await audit(req, 'identity', { status: r.status });
-  return { status: r.status, reason: r.reason };
+  if (!external) return { status: r.status, reason: r.reason };
+  try {
+    const answer = await live.provider('POST', '/identity', { reference: ctx.user.id, email: ctx.user.email, ...r.identity });
+    return { status: r.status, reason: r.reason, url: answer.url || null };
+  } catch (err) {
+    logger.error('Identity provider call failed', { error: err.message });
+    await mine(ctx, async (db, a) => { if (a.kyc?.status === 'pending') a.kyc = undefined; });
+    return stop('The identity service is not available. Try again later.');
+  }
 });
 
 exports.accept = customer(async (req, ctx) => {
-  if (req.body?.version !== undefined && req.body.version !== rules.DISCLOSURE_VERSION) stop('The disclosures changed. Reload and read them again.');
+  if (req.body?.version !== undefined && req.body.version !== version()) stop('The disclosures changed. Reload and read them again.');
   await mine(ctx, async (db, a) => {
-    a.accepted = rules.DISCLOSURE_VERSION;
-    await store.record(db, 'disclosures-accepted', { uid: ctx.user.id, version: rules.DISCLOSURE_VERSION });
+    a.accepted = version();
+    await store.record(db, 'disclosures-accepted', { uid: ctx.user.id, version: version() });
   });
   return { ok: true };
 });
 
+/** Adds confirmed money to the account and to the funds journal. */
+async function credit(db, account, amount, by, detail) {
+  const t = await store.totals(db);
+  t.deposited += amount;
+  await store.saveTotals(db, t, by);
+  await store.record(db, 'deposit', { uid: account.uid, amount, ...detail });
+}
+
 exports.deposit = customer(async (req, ctx) => {
   const amount = Number(req.body?.amount);
-  await mine(ctx, async (db, a) => {
-    const why = rules.blocked(a, config.predict.allowedStates, Date.now());
+  const platform = config.predict.dailyDepositLimit * 100;
+  const pending = await mine(ctx, async (db, a) => {
+    await requireOpen(db);
+    const why = rules.blocked(a, config.predict.allowedStates, Date.now(), version());
     if (why) stop(why);
-    rules.deposit(a, amount, config.predict.dailyDepositLimit * 100, Date.now());
-    const t = await store.totals(db);
-    t.deposited += amount;
-    await store.saveTotals(db, t, ctx.user.id);
-    await store.record(db, 'deposit', { uid: ctx.user.id, amount, provider: 'simulated' });
+    if (!live.live()) {
+      rules.deposit(a, amount, platform, Date.now());
+      await credit(db, a, amount, ctx.user.id, { provider: 'simulated' });
+      return null;
+    }
+    // Live: count it against the daily limit now; the balance moves only when the provider confirms.
+    const balance = a.balance;
+    rules.deposit(a, amount, platform, Date.now());
+    a.balance = balance;
+    const d = { id: uuidv4(), uid: ctx.user.id, amount, status: 'pending', at: new Date().toISOString() };
+    await store.saveDeposit(db, d, ctx.user.id);
+    await store.record(db, 'deposit-started', { uid: ctx.user.id, amount, deposit: d.id });
+    return d;
   });
   await audit(req, 'deposit', { amount });
-  return { ok: true };
+  if (!pending) return { ok: true };
+  try {
+    const answer = await live.provider('POST', '/payments', { reference: pending.id, customer: ctx.user.id, amount, currency: 'USD' });
+    return { ok: true, pending: true, url: answer.url || null };
+  } catch (err) {
+    logger.error('Payment provider call failed', { error: err.message, deposit: pending.id });
+    return stop('The payment service is not available. Nothing was added; try again later.');
+  }
 });
 
 exports.withdraw = customer(async (req, ctx) => {
   const amount = rules.dollars(Number(req.body?.amount));
+  // Customers can always ask for their money, even when the market is switched off.
   await mine(ctx, async (db, a) => {
+    if (live.live() && !live.configured()) stop('Payments are not set up');
     if (a.suspended) stop('Your account is under review. Contact support.');
     const markets = await store.openMarkets(db);
     if (amount > require('../services/predict/engine').available(markets, a, ctx.user.id)) stop('That is more than your available balance');
@@ -102,10 +145,18 @@ exports.overview = admin(async (req, ctx) => {
   const [accounts, markets, withdrawals, totals, proposed, records, reviews] = await Promise.all([
     store.accounts(db), store.allMarkets(db), store.withdrawals(db), store.totals(db), store.proposed(db), store.records(db), store.reviews(db),
   ]);
+  let go = null;
+  if (live.live()) {
+    const s = await store.settings(db);
+    let held = null;
+    if (live.configured()) try { held = Number((await live.provider('GET', '/balance')).amount); } catch (err) { logger.error('Provider balance failed', { error: err.message }); }
+    go = { missing: live.missing(), armed: s.armed === true, proposedByMe: s.armBy === ctx.user.id, proposed: !!s.armBy, providerHolds: Number.isFinite(held) ? held : null };
+  }
   return {
     me: ctx.user.id,
+    go,
     identity: accounts.filter((a) => a.kyc?.status === 'pending').map((a) => ({ uid: a.uid, email: a.kyc.email, state: a.kyc.state })),
-    withdrawals: withdrawals.filter((w) => w.status === 'pending'),
+    withdrawals: withdrawals.filter((w) => w.status === 'pending' || w.status === 'sending'),
     markets: proposed.map((m) => ({ id: m.id, title: m.title, rules: m.rules, source: m.source, closesAt: m.closesAt, mine: m.createdBy === ctx.user.id })),
     settlements: markets.filter((m) => m.status === 'open' && m.proposal).map((m) => ({ id: m.id, title: m.title, outcome: m.proposal.outcome, evidence: m.proposal.evidence, mine: m.proposal.by === ctx.user.id })),
     live: markets.filter((m) => m.status === 'open').map((m) => ({ id: m.id, title: m.title, halted: m.halted === true })),
@@ -117,6 +168,7 @@ exports.overview = admin(async (req, ctx) => {
 
 exports.decideIdentity = admin(async (req, ctx) => {
   const approve = req.body?.approve === true;
+  if (live.live() && approve) stop('In live mode only the identity provider can approve');
   await store.locked(async (db) => {
     const a = await store.account(db, req.params.uid);
     if (a.kyc?.status !== 'pending') stop('Nothing to review for this user');
@@ -128,27 +180,140 @@ exports.decideIdentity = admin(async (req, ctx) => {
   return { ok: true };
 });
 
+/** Marks a withdrawal paid (money has left) or gives it back to the customer. */
+async function finish(db, w, paid, by) {
+  w.status = paid ? 'paid' : 'rejected';
+  if (paid) {
+    const t = await store.totals(db);
+    t.withdrawn += w.amount;
+    await store.saveTotals(db, t, by);
+  } else {
+    const a = await store.account(db, w.uid);
+    a.balance += w.amount;
+    await store.saveAccount(db, a, by);
+  }
+  await store.saveWithdrawal(db, w, by);
+  await store.record(db, 'withdrawal-finished', { by, uid: w.uid, amount: w.amount, paid });
+}
+
 exports.decideWithdrawal = admin(async (req, ctx) => {
   const approve = req.body?.approve === true;
-  await store.locked(async (db) => {
+  const send = await store.locked(async (db) => {
     const w = (await store.withdrawals(db)).find((x) => x.id === req.params.id);
-    if (!w || w.status !== 'pending') stop('Already decided');
-    w.status = approve ? 'paid' : 'rejected'; w.decidedBy = ctx.user.id;
-    if (approve) {
-      const t = await store.totals(db);
-      t.withdrawn += w.amount;
-      await store.saveTotals(db, t, ctx.user.id);
-    } else {
-      const a = await store.account(db, w.uid);
-      a.balance += w.amount;
-      await store.saveAccount(db, a, ctx.user.id);
-    }
-    await store.saveWithdrawal(db, w, ctx.user.id);
+    // 'sending' may be approved again: the same reference cannot pay twice. It can no longer be rejected here.
+    if (!w || !(w.status === 'pending' || (w.status === 'sending' && approve))) stop('Already decided');
+    w.decidedBy = ctx.user.id;
     await store.record(db, 'withdrawal-decision', { by: ctx.user.id, uid: w.uid, amount: w.amount, approve });
+    if (live.live() && approve) {
+      if (!live.configured()) stop('Payments are not set up');
+      w.status = 'sending';
+      await store.saveWithdrawal(db, w, ctx.user.id);
+      return w;
+    }
+    await finish(db, w, approve, ctx.user.id);
+    return null;
   });
   await audit(req, 'withdrawal-decision', { id: req.params.id, approve });
+  if (send) {
+    try {
+      await live.provider('POST', '/payouts', { reference: send.id, customer: send.uid, amount: send.amount, currency: 'USD' });
+    } catch (err) {
+      logger.error('Payout call failed', { error: err.message, withdrawal: send.id });
+      return stop('The provider did not confirm. The payout is marked as sending; approve again to retry safely.');
+    }
+  }
   return { ok: true };
 });
+
+/** Switching real money on takes two administrators; switching it off takes one. */
+exports.arm = admin(async (req, ctx) => {
+  if (!live.live()) stop('Only in live mode');
+  const on = req.body?.on === true;
+  const state = await store.locked(async (db) => {
+    const s = await store.settings(db);
+    if (!on) Object.assign(s, { armed: false, armBy: null });
+    else {
+      if (!live.configured()) stop(`Not ready: ${live.missing().length} items are missing`);
+      if (s.armed) stop('Already open');
+      if (!s.armBy) s.armBy = ctx.user.id;
+      else if (s.armBy === ctx.user.id) stop('A second administrator must confirm');
+      else Object.assign(s, { armed: true, armBy: null, armedBy: [s.armBy, ctx.user.id] });
+    }
+    await store.saveSettings(db, s, ctx.user.id);
+    const l = config.predict.live;
+    await store.record(db, on ? (s.armed ? 'armed' : 'arm-proposed') : 'disarmed', { by: ctx.user.id, approvals: { dcm: l.dcmApproval, clearing: l.clearing, legal: l.legalSignoff } });
+    return s;
+  });
+  await audit(req, 'arm', { on, armed: state.armed === true });
+  return { armed: state.armed === true };
+});
+
+/**
+ * Signed callbacks from the provider. Each changes a pending item once; repeats do nothing.
+ * { type, reference, amount }
+ */
+exports.webhook = async (req, res) => {
+  if (!live.live() || !live.verifyWebhook(req.rawBody, req.get('X-Provider-Timestamp'), req.get('X-Provider-Signature'))) return res.status(401).json({ error: 'Bad signature' });
+  const { type, reference, amount } = req.body || {};
+  const ref = String(reference || '');
+  try {
+    const result = await store.locked(async (db) => {
+      if (type === 'identity.approved' || type === 'identity.rejected') {
+        const a = await store.account(db, ref);
+        if (a.kyc?.status !== 'pending') return 'ignored';
+        a.kyc.status = type === 'identity.approved' ? 'approved' : 'rejected';
+        a.kyc.reason = a.kyc.status === 'approved' ? '' : 'Identity could not be verified';
+        await store.saveAccount(db, a, 'provider');
+        await store.record(db, 'identity-decision', { by: 'provider', uid: a.uid, approve: a.kyc.status === 'approved' });
+        return 'done';
+      }
+      if (type === 'payment.succeeded' || type === 'payment.failed' || type === 'payment.reversed') {
+        const d = await store.getDeposit(db, ref);
+        const from = type === 'payment.reversed' ? ['settled'] : ['pending'];
+        // Money that arrived is credited even if an earlier message said the payment failed.
+        if (type === 'payment.succeeded') from.push('failed');
+        if (!d || !from.includes(d.status)) return 'ignored';
+        const a = await store.account(db, d.uid);
+        if (type === 'payment.failed') {
+          d.status = 'failed';
+          a.deposits = (a.deposits || []).filter((x) => x.at !== d.at); // give the daily limit back
+        } else {
+          if (amount !== d.amount) { await store.record(db, 'provider-mismatch', { uid: d.uid, deposit: d.id, expected: d.amount, received: amount }); return 'mismatch'; }
+          if (type === 'payment.succeeded') {
+            d.status = 'settled';
+            a.balance += d.amount;
+            await credit(db, a, d.amount, 'provider', { deposit: d.id });
+          } else {
+            // Chargeback: take it back, freeze the account and pull its orders for review.
+            d.status = 'reversed';
+            a.balance -= d.amount;
+            a.suspended = true;
+            const t = await store.totals(db);
+            t.deposited -= d.amount;
+            await store.saveTotals(db, t, 'provider');
+            await cancelAllOrders(db, d.uid);
+            await store.record(db, 'deposit-reversed', { uid: d.uid, amount: d.amount, deposit: d.id });
+          }
+        }
+        await store.saveAccount(db, a, 'provider');
+        await store.saveDeposit(db, d, 'provider');
+        return 'done';
+      }
+      if (type === 'payout.paid' || type === 'payout.failed') {
+        const w = (await store.withdrawals(db)).find((x) => x.id === ref);
+        if (!w || w.status !== 'sending') return 'ignored';
+        if (type === 'payout.paid' && amount !== w.amount) { await store.record(db, 'provider-mismatch', { uid: w.uid, withdrawal: w.id, expected: w.amount, received: amount }); return 'mismatch'; }
+        await finish(db, w, type === 'payout.paid', 'provider');
+        return 'done';
+      }
+      return 'ignored';
+    });
+    return res.status(result === 'mismatch' ? 409 : 200).json({ result });
+  } catch (err) {
+    logger.error('Provider callback failed', { error: err.message });
+    return res.status(500).json({ error: 'Try again' });
+  }
+};
 
 exports.decideMarket = admin(async (req, ctx) => {
   const approve = req.body?.approve === true;

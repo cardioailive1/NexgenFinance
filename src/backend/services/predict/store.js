@@ -8,9 +8,11 @@ const prisma = require('../../config/prisma');
 const config = require('../../config');
 
 const LOCK = 724211;
-// Practice credits and simulated money live under different keys and can never mix.
-const test = () => config.predict.mode === 'test';
-const key = (kind) => `${test() ? 'predictsim' : 'predict'}:${kind}:`;
+// Practice credits, simulated money and real money live under different keys and can never mix.
+const PREFIX = { practice: 'predict', test: 'predictsim', live: 'predictlive' };
+/** True for the full customer flow (identity, funds, approvals): test and live. */
+const regulated = () => config.predict.mode === 'test' || config.predict.mode === 'live';
+const key = (kind) => `${PREFIX[config.predict.mode] || 'predict'}:${kind}:`;
 
 const read = async (db, key) => { const r = await db.systemConfig.findUnique({ where: { key } }); return r ? JSON.parse(r.value) : null; };
 async function write(db, key, value, by) {
@@ -25,8 +27,8 @@ const locked = (fn) => prisma.$transaction(async (db) => {
   return fn(db);
 }, { maxWait: 10000, timeout: 15000 });
 
-// Test accounts start empty; practice accounts start with free credits.
-const newAccount = (uid) => { const c = test() ? 0 : config.predict.startingCredits * 100; return { uid, balance: c, granted: c, suspended: false, history: [] }; };
+// Test and live accounts start empty; practice accounts start with free credits.
+const newAccount = (uid) => { const c = regulated() ? 0 : config.predict.startingCredits * 100; return { uid, balance: c, granted: c, suspended: false, history: [] }; };
 const account = async (db, uid) => (await read(db, key('acct') + uid)) || newAccount(uid);
 const saveAccount = (db, a, by) => write(db, key('acct') + a.uid, a, by);
 const accounts = (db) => list(db, key('acct'));
@@ -48,6 +50,9 @@ const totals = async (db) => ({ deposited: 0, withdrawn: 0, ...(await read(db, k
 const saveTotals = (db, t, by) => write(db, key('totals'), t, by);
 const reviews = async (db) => (await read(db, key('reviews'))) || {};
 const saveReviews = (db, r, by) => write(db, key('reviews'), r, by);
+const deposits = (db) => list(db, key('dep'));
+const getDeposit = (db, id) => read(db, key('dep') + id);
+const saveDeposit = (db, d, by) => write(db, key('dep') + d.id, d, by);
 /** Books and records: append only. Nothing in the app edits or deletes these rows. */
 const record = (db, type, data) => {
   const at = new Date().toISOString();
@@ -57,4 +62,4 @@ const records = (db) => list(db, key('rec'));
 const settings = async (db = prisma) => ({ halted: false, ...(await read(db, key('settings'))) });
 const saveSettings = (db, s, by) => write(db, key('settings'), s, by);
 
-module.exports = { LOCK, test, locked, account, saveAccount, accounts, market, openMarkets, settledMarkets, allMarkets, saveMarket, retire, proposed, withdrawals, saveWithdrawal, totals, saveTotals, reviews, saveReviews, record, records, settings, saveSettings, db: prisma };
+module.exports = { LOCK, regulated, deposits, getDeposit, saveDeposit, locked, account, saveAccount, accounts, market, openMarkets, settledMarkets, allMarkets, saveMarket, retire, proposed, withdrawals, saveWithdrawal, totals, saveTotals, reviews, saveReviews, record, records, settings, saveSettings, db: prisma };

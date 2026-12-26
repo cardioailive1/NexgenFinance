@@ -137,7 +137,7 @@
     var live = head('live', 'Live Trading', 'Trade through a connected broker, starting on a paper account. Every order needs your approval.') +
       ['Risk limits', 'Backtest', 'Kill switch'].map(function (c) { return '<span class="hm-chip">' + c + '</span>'; }).join('') +
       (available('tabLive') ? open('tabLive', 'Open Live Trading') : '</div><div class="hm-off">Not switched on for your account.</div></article>');
-    var predict = head('market', 'NexGenPredict', 'Trade Yes or No on economy, market and company events. Practice credits, no real money.') +
+    var predict = head('market', 'NexGenPredict', 'Trade Yes or No on economy, market and company events.') +
       ['Order book', 'Portfolio', 'Settled with evidence'].map(function (c) { return '<span class="hm-chip">' + c + '</span>'; }).join('') +
       (available('tabPredict') ? open('tabPredict', 'Open NexGenPredict') : '</div><div class="hm-off">Not switched on yet.</div></article>');
     var cards = TOOLS.filter(function (t) { return available(t[0]); }).map(function (t) {

@@ -5,6 +5,8 @@ const c = require('../controllers/predictController');
 const r = require('../controllers/predictComplianceController');
 
 const router = express.Router();
+// Server-to-server: no sign-in or page header; the signature is the proof.
+router.post('/webhooks/provider', r.webhook);
 router.use(requireAuth);
 // Cross-site pages cannot set this header without a CORS preflight, which is refused.
 router.use((req, res, next) => (req.method === 'GET' || req.get('X-NX-Trade') === '1' ? next() : res.status(403).json({ error: 'Request refused' })));
@@ -21,7 +23,7 @@ router.post('/admin/halt', c.halt);
 router.post('/admin/suspend', c.suspend);
 
 router.get('/daily', r.daily);
-// Test mode only (simulated money).
+// Test and live modes.
 router.post('/identity', r.verify);
 router.post('/disclosures', r.accept);
 router.post('/deposits', r.deposit);
@@ -34,5 +36,6 @@ router.post('/admin/withdrawals/:id', r.decideWithdrawal);
 router.post('/admin/proposals/:id', r.decideMarket);
 router.post('/admin/markets/:id/halt', r.haltMarket);
 router.post('/admin/alerts', r.review);
+router.post('/admin/arm', r.arm);
 
 module.exports = router;

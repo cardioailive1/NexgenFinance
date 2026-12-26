@@ -55,4 +55,4 @@ Sources to work from: CFTC "How to Become a Designated Contract Market", 17 CFR 
 2. Run test mode with staff; record defects.
 3. Move to proper database tables; independent security and load tests.
 4. Write rulebook and compliance manual; hire a chief compliance officer.
-5. File. Add live provider adapters only after approval.
+5. File. Connect the payment and identity provider (docs/PREDICT.md), test it in their sandbox, and open live mode only after approval.

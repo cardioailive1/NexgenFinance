@@ -45,7 +45,7 @@ app.use(complianceHeaders);
 app.use(accessLog);
 app.use(globalLimiter);
 
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '1mb', verify: (req, _res, buf) => { req.rawBody = buf; } })); // raw bytes: signed callbacks
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 app.use(cookieParser());
 

@@ -28,7 +28,32 @@ They cannot trade. Everyone else who is signed in can.
 
 Customers: verify identity (use made-up details; a name containing REVIEW goes to manual review),
 accept disclosures, make a simulated deposit, trade, request withdrawal.
-Practice and test data are stored separately. There is no live mode.
+Practice, test and live data are stored separately.
+
+## Live mode (real money)
+`PREDICT_MODE=live` stays **locked** until all of these are set, then two administrators open it under
+NexGenPredict → Compliance. One administrator can close it. Customers can request withdrawals while closed.
+The server cannot verify an approval; it records the reference you enter.
+
+`PREDICT_DCM_APPROVAL`, `PREDICT_CLEARING_APPROVAL`, `PREDICT_LEGAL_SIGNOFF`, `PREDICT_PROVIDER_URL`,
+`PREDICT_PROVIDER_KEY`, `PREDICT_WEBHOOK_SECRET` (32+ characters), `PREDICT_DISCLOSURES` (items separated by `|`),
+`PREDICT_DISCLOSURES_VERSION`, `PREDICT_ALLOWED_STATES`, two `TRADING_ADMIN_EMAILS`.
+
+### Provider connection
+No vendor is built in. `PREDICT_PROVIDER_URL` points at a service you or your vendor run (usually a small
+adapter over the vendor's API) with:
+
+| We call | Body / answer |
+|---|---|
+| `POST /identity` | `{reference, email, name, dob, address, state}` → `{url?}` |
+| `POST /payments` | `{reference, customer, amount, currency}` → `{url?}` |
+| `POST /payouts` | same; must honour `Idempotency-Key` |
+| `GET /balance` | `{amount}` held for customers |
+
+Amounts are whole cents. It calls back `POST /api/predict/webhooks/provider` with `{type, reference, amount}`,
+headers `X-Provider-Timestamp` (unix seconds) and `X-Provider-Signature`
+(hex HMAC-SHA256 of `timestamp.rawBody` using the webhook secret). Types: `identity.approved`,
+`identity.rejected`, `payment.succeeded`, `payment.failed`, `payment.reversed`, `payout.paid`, `payout.failed`.
 
 See PREDICT-READINESS.md for what is still needed before launch.
 
