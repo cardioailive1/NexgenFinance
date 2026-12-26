@@ -89,7 +89,8 @@
     '.hm-node:hover{border-color:var(--accent)}',
     '@keyframes hmTurn{0%,25%,100%{border-color:var(--b2);transform:none}8%,17%{border-color:var(--accent);transform:scale(1.08);box-shadow:var(--glow)}}',
     '.hm-two,.hm-links{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:22px}',
-    '.hm-links{grid-template-columns:repeat(3,1fr)}',
+    '.hm-links,.hm-two{grid-template-columns:repeat(3,1fr)}',
+    '@media(max-width:1000px){.hm-two{grid-template-columns:1fr}}',
     '.hm-link{display:block;padding:18px 20px;text-decoration:none;background:var(--surface);border:1px solid var(--b);border-radius:16px;box-shadow:var(--shadow);transition:border-color .2s,transform .15s}',
     '.hm-link:hover{border-color:var(--accent);transform:translateY(-2px)}',
     '.hm-link b{display:block;color:var(--strong);font-size:15px}.hm-link span{display:block;margin-top:4px;font-size:12.5px;color:var(--accent);overflow-wrap:anywhere}',
@@ -136,6 +137,9 @@
     var live = head('live', 'Live Trading', 'Trade through a connected broker, starting on a paper account. Every order needs your approval.') +
       ['Risk limits', 'Backtest', 'Kill switch'].map(function (c) { return '<span class="hm-chip">' + c + '</span>'; }).join('') +
       (available('tabLive') ? open('tabLive', 'Open Live Trading') : '</div><div class="hm-off">Not switched on for your account.</div></article>');
+    var predict = head('market', 'NexGenPredict', 'Trade Yes or No on economy, market and company events. Practice credits, no real money.') +
+      ['Order book', 'Portfolio', 'Settled with evidence'].map(function (c) { return '<span class="hm-chip">' + c + '</span>'; }).join('') +
+      (available('tabPredict') ? open('tabPredict', 'Open NexGenPredict') : '</div><div class="hm-off">Not switched on yet.</div></article>');
     var cards = TOOLS.filter(function (t) { return available(t[0]); }).map(function (t) {
       return '<article class="hm-card"><div class="hm-ico">' + ICONS[t[1]] + '</div><h3>' + t[2] + '</h3><p>' + t[3] + '</p><div class="hm-chips">' +
         t[4].map(function (c) {
@@ -152,7 +156,7 @@
       '<h2>Your three AI agents</h2><p class="hm-lead">Each one works in four steps: Research, Analysis, Action, then a Quality check.</p><section class="hm-three">' + AGENTS.map(function (a) {
         return '<button type="button" class="hm-agent" data-tab="tabAgents" data-team="' + a[0] + '"><i>' + ICONS[a[1]] + '</i><div><b>' + a[2] + '</b><span>' + a[3] + '</span></div><u>&rarr;</u></button>';
       }).join('') + '</section>' +
-      '<h2>Trading</h2><p class="hm-lead">Research the markets, then act on your decisions.</p><section class="hm-two">' + trading + live + '</section>' +
+      '<h2>Trading</h2><p class="hm-lead">Research the markets, then act on your decisions.</p><section class="hm-two">' + trading + live + predict + '</section>' +
       '<h2>Your finance workspace</h2><p class="hm-lead">Pick a tool, or jump straight to a report.</p><section class="hm-grid">' + cards + '</section>' +
       '<h2>From question to file</h2><section class="hm-steps">' + STEPS.map(function (s, i) {
         return '<div class="hm-step"><em>0' + (i + 1) + '</em><b>' + s[0] + '</b><p>' + s[1] + '</p></div>';

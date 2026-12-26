@@ -43,6 +43,12 @@ const config = {
 
   // NexGen API (OpenAI-compatible)
   // Live trading. Every switch defaults to off.
+  // Practice credits only: there is no way to pay money in or take it out.
+  predict: {
+    enabled: optional('PREDICT_ENABLED', 'false') === 'true',
+    startingCredits: Math.max(1, parseInt(optional('PREDICT_STARTING_CREDITS', '1000'), 10) || 1000),
+  },
+
   trading: {
     enabled:          optional('TRADING_ENABLED', 'false') === 'true',
     customersEnabled: optional('CUSTOMER_TRADING_ENABLED', 'false') === 'true',
