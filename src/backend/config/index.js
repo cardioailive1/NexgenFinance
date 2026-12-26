@@ -42,6 +42,45 @@ const config = {
   },
 
   // NexGen API (OpenAI-compatible)
+  // Live trading. Every switch defaults to off.
+  trading: {
+    enabled:          optional('TRADING_ENABLED', 'false') === 'true',
+    customersEnabled: optional('CUSTOMER_TRADING_ENABLED', 'false') === 'true',
+    liveEnabled:      optional('LIVE_TRADING_ENABLED', 'false') === 'true',
+    adminEmails:      optional('TRADING_ADMIN_EMAILS', '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
+    minPaperDays:     parseInt(optional('LIVE_MIN_PAPER_DAYS', '14'), 10),
+    // Both must be set before any customer can trade. The first also gates live money.
+    complianceApprovedBy: optional('TRADING_COMPLIANCE_APPROVED_BY', '').trim(),
+    jurisdictions:    optional('TRADING_ALLOWED_JURISDICTIONS', '').split(',').map((j) => j.trim().toUpperCase()).filter(Boolean),
+    customerAgentProposals: optional('CUSTOMER_AGENT_PROPOSALS_ENABLED', 'false') === 'true',
+    adminKeys: {
+      paper: { id: optional('ALPACA_PAPER_KEY_ID', ''), secret: optional('ALPACA_PAPER_SECRET_KEY', '') },
+      live:  { id: optional('ALPACA_LIVE_KEY_ID', ''),  secret: optional('ALPACA_LIVE_SECRET_KEY', '') },
+    },
+    paperUrl: optional('ALPACA_PAPER_URL', 'https://paper-api.alpaca.markets'),
+    liveUrl:  optional('ALPACA_LIVE_URL', 'https://api.alpaca.markets'),
+    dataUrl:  optional('ALPACA_DATA_URL', 'https://data.alpaca.markets'),
+  },
+
+  // Interactive Brokers (OAuth 1.0a). Needs IBKR compliance approval for third-party use.
+  ibkr: {
+    enabled:      optional('IBKR_ENABLED', 'false') === 'true',
+    futures:      optional('FUTURES_ENABLED', 'false') === 'true',
+    indexOptions: optional('INDEX_OPTIONS_ENABLED', 'false') === 'true',
+    consumerKey:   optional('IBKR_CONSUMER_KEY', ''),
+    signatureKey:  optional('IBKR_SIGNATURE_KEY', '').replace(/\\n/g, '\n'),
+    encryptionKey: optional('IBKR_ENCRYPTION_KEY', '').replace(/\\n/g, '\n'),
+    dhPrime:       optional('IBKR_DH_PRIME', ''),
+    realm:         optional('IBKR_REALM', 'limited_poa'),
+    callbackUrl:   optional('IBKR_CALLBACK_URL', ''),
+    baseUrl:       optional('IBKR_BASE_URL', 'https://api.ibkr.com/v1/api'),
+    authorizeUrl:  optional('IBKR_AUTHORIZE_URL', 'https://interactivebrokers.com/authorize'),
+    adminTokens: {
+      paper: { token: optional('IBKR_PAPER_ACCESS_TOKEN', ''), secret: optional('IBKR_PAPER_ACCESS_SECRET', '') },
+      live:  { token: optional('IBKR_LIVE_ACCESS_TOKEN', ''),  secret: optional('IBKR_LIVE_ACCESS_SECRET', '') },
+    },
+  },
+
   brave: {
     apiKey:    optional('BRAVE_API_KEY', ''),
     timeoutMs: parseInt(optional('BRAVE_TIMEOUT_MS', '15000'), 10),
