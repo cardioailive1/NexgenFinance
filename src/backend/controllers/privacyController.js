@@ -187,6 +187,8 @@ async function requestDeletion(req, res) {
           providerId: anon,
         },
       }),
+      // Remove broker keys and trading settings (order records are retained)
+      prisma.systemConfig.deleteMany({ where: { key: `trading:user:${req.user.id}` } }),
       // Revoke all sessions
       prisma.session.updateMany({
         where: { userId: req.user.id },

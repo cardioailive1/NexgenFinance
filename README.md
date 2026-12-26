@@ -234,3 +234,6 @@ Copyright © 2025 Corverxis Technologies Ltd. All rights reserved.
 
 ## Agent builds
 See [docs/AGENTS.md](docs/AGENTS.md).
+
+## Live trading
+Off by default. See [docs/TRADING.md](docs/TRADING.md).

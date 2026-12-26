@@ -42,6 +42,22 @@ const config = {
   },
 
   // NexGen API (OpenAI-compatible)
+  // Live trading. Every switch defaults to off.
+  trading: {
+    enabled:          optional('TRADING_ENABLED', 'false') === 'true',
+    customersEnabled: optional('CUSTOMER_TRADING_ENABLED', 'false') === 'true',
+    liveEnabled:      optional('LIVE_TRADING_ENABLED', 'false') === 'true',
+    adminEmails:      optional('TRADING_ADMIN_EMAILS', '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
+    minPaperDays:     parseInt(optional('LIVE_MIN_PAPER_DAYS', '14'), 10),
+    adminKeys: {
+      paper: { id: optional('ALPACA_PAPER_KEY_ID', ''), secret: optional('ALPACA_PAPER_SECRET_KEY', '') },
+      live:  { id: optional('ALPACA_LIVE_KEY_ID', ''),  secret: optional('ALPACA_LIVE_SECRET_KEY', '') },
+    },
+    paperUrl: optional('ALPACA_PAPER_URL', 'https://paper-api.alpaca.markets'),
+    liveUrl:  optional('ALPACA_LIVE_URL', 'https://api.alpaca.markets'),
+    dataUrl:  optional('ALPACA_DATA_URL', 'https://data.alpaca.markets'),
+  },
+
   brave: {
     apiKey:    optional('BRAVE_API_KEY', ''),
     timeoutMs: parseInt(optional('BRAVE_TIMEOUT_MS', '15000'), 10),
