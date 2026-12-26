@@ -36,3 +36,42 @@ Customers enter their own keys in the app; they are stored encrypted.
 4. Order records: `SystemConfig` keys `trading:order:*`; actions: audit log `TRADE_ACTION`.
 
 Single instance only: the one-submission-at-a-time lock is in memory.
+
+## Interactive Brokers, futures and index options
+
+Off until **both** the server variable and the administrator switch are on, the customer is granted
+the product, and the person has accepted its risk disclosure.
+
+| Product | Server variable | Admin switch |
+|---|---|---|
+| Any IBKR trading | `IBKR_ENABLED` | Interactive Brokers on |
+| Index futures | `FUTURES_ENABLED` | Futures on |
+| Index options | `INDEX_OPTIONS_ENABLED` | Index options on |
+
+Controls: buy to open and sell to close only; micro futures, XSP and DJX by default; contract,
+exposure, margin, premium and daily-loss limits; no new futures within 5 days of expiry or options
+within 2; real-time quotes required; broker warnings shown to the person and never auto-accepted;
+futures and options orders carry `manualIndicator` and `extOperator`.
+
+### IBKR setup
+1. Apply to IBKR for third-party Web API access (OAuth 1.0a). Their estimate is about 8-14 weeks.
+   Automated trading vendors must show registration, or a legal opinion that none is needed.
+2. IBKR issues the consumer key. Set `IBKR_CONSUMER_KEY`, the two RSA private keys and
+   `IBKR_DH_PRIME` (hex) in Render. Register the callback
+   `https://<your-host>/api/trading/ibkr/callback` and set it as `IBKR_CALLBACK_URL`.
+3. For your own account, set `IBKR_PAPER_ACCESS_TOKEN` and `IBKR_PAPER_ACCESS_SECRET`.
+   IBKR paper account numbers start with `D`; a mismatch with the chosen mode is refused.
+
+### Compliance checklist (your lawyer and compliance officer, not the code)
+- [ ] Registration or written exemption opinion: investment adviser / broker-dealer (SEC, FINRA, states)
+- [ ] Futures: CTA registration with CFTC and NFA membership, or written exemption
+- [ ] Replace the placeholder disclosures in `services/trading/compliance.js` with approved text
+- [ ] Customer agreement, privacy notice, suitability / eligibility procedure and supervision procedures
+- [ ] Marketing review, including hypothetical (backtest) performance wording
+- [ ] Books-and-records retention (export: Administrator controls, Export records), backups
+- [ ] Incident response, business continuity and vendor (IBKR, Alpaca, NexGen) review
+- [ ] Market data licences for every user who sees quotes
+- [ ] Only then set `TRADING_COMPLIANCE_APPROVED_BY` and `TRADING_ALLOWED_JURISDICTIONS`
+
+The software records the sign-off name; it cannot check that the work behind it was done.
+Not tested against real IBKR: confirm every order path on an IBKR paper account first.

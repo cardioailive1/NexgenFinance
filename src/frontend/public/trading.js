@@ -36,7 +36,7 @@
   function render() {
     epoch++; clearInterval(timer); pending = null;
     $('wsTitle').textContent = 'Live Trading';
-    $('wsSub').textContent = 'US index ETFs through your Alpaca account. Every order needs your approval.';
+    $('wsSub').textContent = 'Index ETFs, futures and options through your own broker account. Every order needs your approval.';
     if (!S || !S.visible) { $('wsBody').innerHTML = panel('Not available', 'Trading is switched off.', ''); return; }
     var html = '';
     if (S.allowed) {
@@ -59,7 +59,7 @@
           '<div style="height:260px"><canvas id="nxChart"></canvas></div>' +
           '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap">' + btn('nxTest', 'Backtest 20/50 crossover') + '</div><div id="nxBack"></div>') +
           panel('New order', 'Limit orders, valid for the day. Nothing is sent until you approve it.',
-          '<div style="margin-bottom:16px">' + btn('nxAsk', 'Ask the agent for a proposal', 'btn-primary') + '</div>' +
+          (S.agent ? '<div style="margin-bottom:16px">' + btn('nxAsk', 'Ask the agent for a proposal', 'btn-primary') + '</div>' : '') +
           '<div class="field-row three"><div><label class="field-label" for="nxSide">Side</label><select class="field-select" id="nxSide"><option value="buy">Buy</option><option value="sell">Sell</option></select></div>' +
           field('nxQty', 'Shares', 1, 'number') + field('nxLimit', 'Limit price', '', 'number') + '</div>' + btn('nxReview', 'Review order') + '<div id="nxProposal"></div>') +
           panel('Portfolio', 'From your broker account', '<div id="nxPortfolio" class="nx-hint">Loading&hellip;</div>');
@@ -74,6 +74,7 @@
       html += panel('Request trading access', 'Only for customers who meet the securities requirements for this service.',
         S.requested ? '<div class="nx-hint">Your request is waiting for review.</div>' :
           '<div class="field-row single"><div><label class="field-label" for="nxNote">Your registrations, licences or exemptions</label><textarea class="field-textarea" id="nxNote" maxlength="1000"></textarea></div></div>' +
+          '<div class="field-row single"><div><label class="field-label" for="nxWhere">Where you live</label><select class="field-select" id="nxWhere">' + S.jurisdictions.map(function (j) { return '<option>' + esc(j) + '</option>'; }).join('') + '</select></div></div>' +
           '<label class="nx-check"><input type="checkbox" id="nxAttest"/> I confirm this is accurate and that I am legally permitted to use this service.</label><br>' + btn('nxRequest', 'Send request', 'btn-primary'));
     }
     if (S.admin) {
@@ -82,10 +83,13 @@
       };
       html += panel('Administrator controls', 'Switching anything off cancels the open orders it covers.',
         sw('nxCust', 'Customer accounts on', st.customersOn, st.customersServerOn) + sw('nxLiveOn', 'Live trading on', st.liveOn, st.liveServerOn) + sw('nxHaltAll', 'Halt ALL trading', st.halted) +
+        sw('nxIbkr', 'Interactive Brokers on', st.ibkrOn, st.ibkrServerOn) + sw('nxFut', 'Futures on', st.futuresOn, st.futuresServerOn) + sw('nxOpt', 'Index options on', st.indexOptionsOn, st.indexOptionsServerOn) +
+        '<div style="margin-top:10px"><a class="btn btn-ghost" href="' + API_BASE + '/api/trading/admin/records" download="trading-records.json">Export records</a></div>' +
         '<div id="nxUsers" class="nx-hint" style="margin-top:14px">Loading requests&hellip;</div>');
     }
     $('wsBody').innerHTML = html;
     bind();
+    document.dispatchEvent(new CustomEvent('nx:trading', { detail: { env: env, status: S } }));
   }
 
   function act(promise, message) { return promise.then(function (r) { if (r.failed && r.failed.length) toast('Some orders could not be cancelled. Check the broker: ' + r.failed[0]); else if (message) toast(message); return reload(); }).catch(function (e) { fail(e); return reload(); }); }
@@ -96,11 +100,11 @@
     on('nxHalt', function () { act(api('/halt', { halted: !S.halted }), S.halted ? 'Trading resumed' : 'Halted. Open orders cancelled; positions were not sold.'); });
     on('nxConnect', function () { act(api('/connect', { env: env, keyId: $('nxKey').value, secretKey: $('nxSecret').value }), 'Broker connected'); });
     on('nxDisc', function () { if (confirm('Disconnect your broker and cancel open orders?')) act(api('/disconnect', {}), 'Disconnected'); });
-    on('nxRequest', function () { act(api('/access-request', { note: $('nxNote').value, attest: $('nxAttest').checked }), 'Request sent'); });
+    on('nxRequest', function () { act(api('/access-request', { note: $('nxNote').value, jurisdiction: $('nxWhere').value, attest: $('nxAttest').checked }), 'Request sent'); });
     on('nxSave', function () {
       act(api('/limits', { env: env, maxOrderUsd: $('nxL1').value, maxPositionUsd: $('nxL2').value, maxDailyLossUsd: $('nxL3').value, maxOrdersPerDay: $('nxL4').value, symbols: $('nxL5').value.split(',') }), 'Limits saved');
     });
-    ['nxCust:customersOn', 'nxLiveOn:liveOn', 'nxHaltAll:halted'].forEach(function (pair) {
+    ['nxCust:customersOn', 'nxLiveOn:liveOn', 'nxHaltAll:halted', 'nxIbkr:ibkrOn', 'nxFut:futuresOn', 'nxOpt:indexOptionsOn'].forEach(function (pair) {
       var p = pair.split(':'), el = $(p[0]);
       if (el) el.onchange = function () { var body = {}; body[p[1]] = el.checked; act(api('/admin/settings', body), 'Saved'); };
     });
@@ -184,17 +188,23 @@
       if (at !== epoch) return;
       var box = $('nxUsers');
       box.innerHTML = r.users.length ? r.users.map(function (u, i) {
-        return '<div class="nx-proposal"><b>' + esc(u.email + ' (' + u.provider + ')') + '</b><p>' + esc(u.note) + '</p>' +
+        return '<div class="nx-proposal"><b>' + esc(u.email + ' (' + u.provider + ')') + '</b><p>' + esc(u.note) + '</p><p>' + esc((u.jurisdiction || 'no location') + (u.expiresAt ? ' · review due ' + u.expiresAt.slice(0, 10) : '')) + '</p>' +
           '<label class="nx-check"><input type="checkbox" data-u="' + i + '" data-k="approved"' + (u.approved ? ' checked' : '') + '/> Approved (paper)</label>' +
-          '<label class="nx-check"><input type="checkbox" data-u="' + i + '" data-k="liveApproved"' + (u.liveApproved ? ' checked' : '') + '/> Approved (live)</label></div>';
+          '<label class="nx-check"><input type="checkbox" data-u="' + i + '" data-k="liveApproved"' + (u.liveApproved ? ' checked' : '') + '/> Approved (live)</label>' +
+          [['etf', 'IBKR ETFs'], ['future', 'Futures'], ['index_option', 'Index options']].map(function (x) {
+            return '<label class="nx-check"><input type="checkbox" data-u="' + i + '" data-p="' + x[0] + '"' + (u.products[x[0]] ? ' checked' : '') + '/> ' + x[1] + '</label>';
+          }).join('') + '</div>';
       }).join('') : 'No access requests.';
       box.onchange = function (e) {
         var u = r.users[e.target.getAttribute('data-u')];
-        u[e.target.getAttribute('data-k')] = e.target.checked;
-        act(api('/admin/approve', { userId: u.id, approved: u.approved, liveApproved: u.liveApproved }), 'Saved');
+        var product = e.target.getAttribute('data-p');
+        if (product) u.products[product] = e.target.checked; else u[e.target.getAttribute('data-k')] = e.target.checked;
+        act(api('/admin/approve', { userId: u.id, approved: u.approved, liveApproved: u.liveApproved, products: u.products }), 'Saved');
       };
     }).catch(fail);
   }
+
+  window.nxTrade = { api: api, reload: reload, table: table, panel: panel, money: money };
 
   var tab = document.createElement('button');
   tab.className = 'module-tab'; tab.id = 'tabLive'; tab.type = 'button'; tab.innerHTML = '&#x1F4C8; Live Trading'; tab.style.display = 'none';

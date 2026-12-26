@@ -40,6 +40,7 @@ function checkOrder({ order, limits, account, positions, openOrders, trade, cloc
     return fail;
   }
 
+  if (openOrders.some((o) => o.symbol === symbol && o.side !== side)) fail.push('You have an open order on the other side of this symbol (possible self-trade)');
   const notional = qty * limitPrice;
   if (!(notional <= limits.maxOrderUsd)) fail.push(`Order value is over your $${limits.maxOrderUsd} limit`);
   if (!(ordersToday < limits.maxOrdersPerDay)) fail.push('Daily order count reached');

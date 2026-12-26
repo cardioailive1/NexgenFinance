@@ -11,6 +11,8 @@ const store = require('../services/trading/store');
 const { checkOrder, cleanLimits, CAPS } = require('../services/trading/risk');
 const { sma, summary, backtest } = require('../services/trading/indicators');
 const { propose } = require('../services/trading/proposer');
+const compliance = require('../services/trading/compliance');
+const ibkr = require('../services/trading/ibkr/client');
 
 const PROPOSAL_TTL_MS = 10 * 60 * 1000;
 const busy = new Set(); // one order submission per user at a time (single instance)
@@ -56,6 +58,8 @@ async function trader(req) {
   if (env === 'live' && !ctx.live) throw new Stop(403, ctx.liveBlockers.join('. '));
   const keys = access.brokerKeys(ctx, env);
   if (!keys) throw new Stop(409, `Connect your ${env} broker keys first`);
+  const unread = await compliance.missing(req.user.id, ['automation', 'etf']);
+  if (unread.length) throw new Stop(403, `Read and accept first: ${unread.join(', ')}`);
   return { ctx, env, broker: client(keys, env), limits: cleanLimits(ctx.record.limits) };
 }
 async function admin(req) {
@@ -72,7 +76,9 @@ async function cancelEverything(userId) {
   const failed = [];
   for (const env of ['paper', 'live']) {
     const keys = ctx && access.brokerKeys(ctx, env);
-    if (keys) await client(keys, env).cancelAll().catch((e) => failed.push(`${env}: ${e.message}`));
+    if (keys) await client(keys, env).cancelAll().catch((e) => failed.push(`Alpaca ${env}: ${e.message}`));
+    const creds = ctx && access.ibkrCreds(ctx, env);
+    if (creds) await ibkr.client(creds, env).cancelAll(userId).catch((e) => failed.push(`IBKR ${env}: ${e.message}`));
   }
   return failed;
 }
@@ -85,7 +91,12 @@ const status = handle(async (req) => {
     live: ctx.live, liveBlockers: ctx.liveBlockers, requested: !!ctx.record.requestedAt,
     connected: { paper: !!access.brokerKeys(ctx, 'paper'), live: !!access.brokerKeys(ctx, 'live') },
     limits: cleanLimits(ctx.record.limits), caps: CAPS,
-    settings: ctx.admin ? { ...ctx.settings, customersServerOn: config.trading.customersEnabled, liveServerOn: config.trading.liveEnabled } : undefined,
+    agent: ctx.admin || config.trading.customerAgentProposals,
+    ibkr: ctx.ibkr, jurisdictions: config.trading.jurisdictions,
+    settings: ctx.admin ? {
+      ...ctx.settings, customersServerOn: config.trading.customersEnabled && !!config.trading.complianceApprovedBy, liveServerOn: config.trading.liveEnabled,
+      ibkrServerOn: config.ibkr.enabled, futuresServerOn: config.ibkr.futures, indexOptionsServerOn: config.ibkr.indexOptions,
+    } : undefined,
   };
 });
 
@@ -93,8 +104,10 @@ const requestAccess = handle(async (req) => {
   const ctx = await context(req);
   const note = String(req.body.note || '').trim().slice(0, 1000);
   if (req.body.attest !== true || note.length < 10) throw new Stop(400, 'Describe how you meet the requirements and tick the confirmation');
-  await patchRecord(req.user.id, { requestedAt: new Date().toISOString(), note, email: ctx.user.email, provider: ctx.user.provider }, req.user.id);
-  await audit(req, 'access-request', { note });
+  const jurisdiction = String(req.body.jurisdiction || '').trim().toUpperCase();
+  if (!config.trading.jurisdictions.includes(jurisdiction)) throw new Stop(400, 'This service is not offered in that location');
+  await patchRecord(req.user.id, { requestedAt: new Date().toISOString(), note, jurisdiction, email: ctx.user.email, provider: ctx.user.provider }, req.user.id);
+  await audit(req, 'access-request', { note, jurisdiction });
 });
 
 const connect = handle(async (req) => {
@@ -113,7 +126,7 @@ const connect = handle(async (req) => {
 // Always available, so people can remove their keys after access is withdrawn.
 const disconnect = handle(async (req) => {
   const failed = await cancelEverything(req.user.id);
-  await patchRecord(req.user.id, { keys: {} }, req.user.id);
+  await patchRecord(req.user.id, { keys: {}, ibkr: {}, ibkrPending: null }, req.user.id);
   await audit(req, 'disconnect', { failed });
   return { ok: true, failed };
 });
@@ -156,7 +169,7 @@ const runBacktest = handle(async (req) => {
 async function ordersToday(userId, env) {
   const day = (t) => new Date(t).toLocaleDateString('en-US', { timeZone: 'America/New_York' });
   const rows = await store.list(`trading:order:${userId}:`);
-  return rows.filter((o) => o.env === env && ['submitting', 'submitted', 'unknown'].includes(o.status) && day(o.decidedAt) === day(Date.now())).length;
+  return rows.filter((o) => o.env === env && ['submitting', 'submitted', 'unknown', 'needs_confirmation'].includes(o.status) && day(o.decidedAt) === day(Date.now())).length;
 }
 
 async function riskFailures({ broker, limits, env }, userId, order) {
@@ -181,6 +194,7 @@ const createProposal = handle(async (req) => {
   const symbol = symbolOf(req.body.symbol);
   if (!t.limits.symbols.includes(symbol)) throw new Stop(400, `${symbol} is not on your allowed list`);
   if (req.body.source === 'agent') {
+    if (!t.ctx.admin && !config.trading.customerAgentProposals) throw new Stop(403, 'Agent proposals are not offered to customer accounts');
     const [bars, trade, positions] = await Promise.all([t.broker.bars(symbol, 150), t.broker.latest(symbol), t.broker.positions()]);
     const held = Number(positions.find((p) => p.symbol === symbol)?.qty || 0);
     const idea = await propose({ symbol, indicators: summary(bars), price: trade.p, position: held, limits: t.limits });
@@ -196,6 +210,7 @@ const approve = handle(async (req) => {
   const key = `trading:order:${req.user.id}:${id}`;
   const proposal = await store.get(key, null);
   if (!proposal) throw new Stop(404, 'Unknown proposal');
+  if (proposal.broker === 'ibkr') throw new Stop(400, 'This is an Interactive Brokers order');
   req.body.env = proposal.env; // the environment is fixed when proposed
   const t = await trader(req);
   if (t.ctx.halted) throw new Stop(423, 'Trading is halted');
@@ -240,7 +255,7 @@ const approve = handle(async (req) => {
 /** Kill switch. Available even if the person has since lost access. */
 const halt = handle(async (req) => {
   const on = req.body.halted !== false;
-  if (!on) await trader(req);
+  if (!on && !(await context(req)).allowed) throw new Stop(403, 'Your account is not approved for trading');
   await patchRecord(req.user.id, { halted: on }, req.user.id);
   const failed = on ? await cancelEverything(req.user.id) : [];
   await audit(req, on ? 'halt' : 'resume', { failed });
@@ -253,7 +268,7 @@ const adminUsers = handle(async (req) => {
   return {
     users: rows.filter((r) => r.requestedAt).map((r) => ({
       id: r.key.slice('trading:user:'.length), email: r.email, provider: r.provider, note: r.note,
-      approved: !!r.approved, liveApproved: !!r.liveApproved,
+      approved: !!r.approved, liveApproved: !!r.liveApproved, jurisdiction: r.jurisdiction, expiresAt: r.expiresAt, products: r.products || {},
     })),
   };
 });
@@ -262,11 +277,11 @@ const adminSettings = handle(async (req) => {
   await admin(req);
   const before = await access.settings();
   const next = { ...before };
-  for (const k of ['customersOn', 'liveOn', 'halted']) if (typeof req.body[k] === 'boolean') next[k] = req.body[k];
+  for (const k of ['customersOn', 'liveOn', 'halted', 'ibkrOn', 'futuresOn', 'indexOptionsOn']) if (typeof req.body[k] === 'boolean') next[k] = req.body[k];
   await store.put(access.SETTINGS, next, req.user.id);
   // Switching something off also cancels the open orders it covers.
   const failed = [];
-  if ((before.customersOn && !next.customersOn) || (before.liveOn && !next.liveOn) || (!before.halted && next.halted)) {
+  if ((before.customersOn && !next.customersOn) || ['liveOn', 'ibkrOn', 'futuresOn', 'indexOptionsOn'].some((k) => before[k] && !next[k]) || (!before.halted && next.halted)) {
     for (const r of await store.list('trading:user:', 1000)) failed.push(...await cancelEverything(r.key.slice('trading:user:'.length)));
     if (next.halted) failed.push(...await cancelEverything(req.user.id));
   }
@@ -281,11 +296,36 @@ const adminApprove = handle(async (req) => {
   if (!target) throw new Stop(404, 'Unknown user');
   const approved = req.body.approved === true;
   const liveApproved = approved && req.body.liveApproved === true;
+  const products = {};
+  for (const p of ['etf', 'future', 'index_option']) products[p] = approved && req.body.products?.[p] === true;
+  const before = await access.record(id);
+  if (approved && !config.trading.jurisdictions.includes(before.jurisdiction)) throw new Stop(409, 'This customer is in a location you do not serve');
+  // The yearly review date moves only when approval is newly granted or the admin asks to renew.
+  const current = before.approved && Date.parse(before.expiresAt) > Date.now() && req.body.renew !== true;
+  const expiresAt = approved ? (current ? before.expiresAt : new Date(Date.now() + 365 * 864e5).toISOString()) : null;
   let failed = [];
-  if (!approved) failed = await cancelEverything(id); // while access still resolves their keys
-  await patchRecord(id, { approved, liveApproved, reviewedBy: req.user.id, reviewedAt: new Date().toISOString() }, req.user.id);
-  await audit(req, 'admin-approve', { target: id, approved, liveApproved, failed });
+  const narrowed = Object.keys(products).some((p) => before.products?.[p] && !products[p]) || (before.liveApproved && !liveApproved);
+  if (!approved || narrowed) failed = await cancelEverything(id); // while access still resolves their keys
+  await patchRecord(id, { approved, liveApproved, products, expiresAt, reviewedBy: req.user.id, reviewedAt: new Date().toISOString() }, req.user.id);
+  await audit(req, 'admin-approve', { target: id, approved, liveApproved, products, expiresAt, failed });
   return { approved, liveApproved, failed };
 });
 
-module.exports = { status, requestAccess, connect, disconnect, setLimits, portfolio, market, runBacktest, createProposal, approve, halt, adminUsers, adminSettings, adminApprove };
+/** For examinations and record keeping: decisions, orders and acknowledgements, without broker keys. */
+const adminRecords = handle(async (req) => {
+  await admin(req);
+  const all = (prefix) => store.list(prefix, 10000);
+  const users = (await all('trading:user:')).map(({ keys, ibkr: _tokens, ibkrPending, ...rest }) => rest);
+  await audit(req, 'records-export', {});
+  return { exportedAt: new Date().toISOString(), complianceApprovedBy: config.trading.complianceApprovedBy, settings: await access.settings(), users, orders: await all('trading:order:'), acknowledgements: await all('trading:ack:') };
+});
+
+const disclosures = handle(async (req) => { await context(req); return { documents: await compliance.list(req.user.id) }; });
+const acceptDisclosure = handle(async (req) => {
+  await context(req);
+  const ok = req.body.accept === true && await compliance.accept(req.user.id, String(req.body.id), String(req.body.version), { ip: req.ip, userAgent: req.headers['user-agent'] });
+  if (!ok) throw new Stop(400, 'Reload the page and read the current version');
+  await audit(req, 'disclosure-accepted', { id: req.body.id, version: req.body.version });
+});
+
+module.exports = { Stop, handle, audit, context, patchRecord, ordersToday, envOf, adminRecords, disclosures, acceptDisclosure, status, requestAccess, connect, disconnect, setLimits, portfolio, market, runBacktest, createProposal, approve, halt, adminUsers, adminSettings, adminApprove };

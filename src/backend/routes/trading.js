@@ -2,6 +2,7 @@
 const express = require('express');
 const { requireAuth } = require('../middleware/auth');
 const c = require('../controllers/tradingController');
+const ib = require('../controllers/ibkrController');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -22,5 +23,18 @@ router.post('/halt', c.halt);
 router.get('/admin/users', c.adminUsers);
 router.post('/admin/settings', c.adminSettings);
 router.post('/admin/approve', c.adminApprove);
+router.get('/admin/records', c.adminRecords);
+router.get('/disclosures', c.disclosures);
+router.post('/disclosures/accept', c.acceptDisclosure);
+
+router.get('/ibkr/status', ib.status);
+router.post('/ibkr/connect', ib.connectStart);
+router.get('/ibkr/callback', ib.callback);
+router.post('/ibkr/limits', ib.setLimits);
+router.get('/ibkr/contracts', ib.findContracts);
+router.get('/ibkr/portfolio', ib.portfolio);
+router.post('/ibkr/proposals', ib.createProposal);
+router.post('/ibkr/proposals/:id/approve', ib.approve);
+router.post('/ibkr/proposals/:id/reply', ib.reply);
 
 module.exports = router;
