@@ -42,6 +42,11 @@ const config = {
   },
 
   // NexGen API (OpenAI-compatible)
+  brave: {
+    apiKey:    optional('BRAVE_API_KEY', ''),
+    timeoutMs: parseInt(optional('BRAVE_TIMEOUT_MS', '15000'), 10),
+  },
+
   nexgen: {
     apiKey:    required('NEXGEN_API_KEY'),
     baseUrl:   required('NEXGEN_BASE_URL'),
