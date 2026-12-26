@@ -20,13 +20,7 @@
     ['tabAudit', 'audit', 'Audit', 'Plan, test and document an audit.',
       [['riskassess', 'Risk assessment'], ['controls', 'Internal controls'], ['substantive', 'Testing plan'], ['findings', 'Findings'], ['opinion', 'Opinion draft'], ['compliance', 'Checklist']]],
     ['tabMarket', 'market', 'Market Analysis', 'Value companies and compare them with their peers.',
-      [['company', 'Valuation'], ['ratio', 'Ratios'], ['competitor', 'Benchmarking'], ['sector', 'Sector report'], ['investment', 'Investment memo'], ['forecast', 'Forecast']]],
-    ['tabTrading', 'trading', 'Trading Agent', 'Research equities, currencies and commodities, and design strategies.',
-      [['equityforecast', 'Equity and index'], ['fxoutlook', 'Currencies'], ['commodity', 'Commodities'], ['tradesetup', 'Trade setup'], ['algostrategy', 'Algorithmic'], ['hftstrategy', 'High-frequency']]],
-    ['tabAgents', 'agents', 'Agent Builds', 'A team of agents researches, analyses, recommends and checks its own work.',
-      [[null, 'Financial analysis'], [null, 'Market analysis'], [null, 'Trading analysis']]],
-    ['tabLive', 'live', 'Live Trading', 'Practise on a paper account. Every order needs your approval.',
-      [[null, 'Risk limits'], [null, 'Backtest'], [null, 'Kill switch']]]
+      [['company', 'Valuation'], ['ratio', 'Ratios'], ['competitor', 'Benchmarking'], ['sector', 'Sector report'], ['investment', 'Investment memo'], ['forecast', 'Forecast']]]
   ];
   var STEPS = [
     ['Bring your records', 'Type the details, or attach up to 5 PDF, Word, Excel, PowerPoint or CSV files.'],
@@ -34,7 +28,18 @@
     ['Review it', 'Read the draft and check the figures against your sources.'],
     ['Share it', 'Download as PDF, Excel (opens in Google Sheets), Word or PowerPoint.']
   ];
-  var AGENTS = [['Research', 'Gathers the facts'], ['Analysis', 'Works the numbers'], ['Action', 'Recommends next steps'], ['Quality', 'Checks the result']];
+  // [agent team key, icon, name, what it covers]
+  var AGENTS = [
+    ['financial', 'statements', 'Financial Analysis Agent', 'Profitability, liquidity, cash flow and accounting treatment'],
+    ['market', 'market', 'Market Analysis Agent', 'Market size, competitors, valuation and growth drivers'],
+    ['trading', 'trading', 'Trading Analysis Agent', 'Trends, key levels, scenarios and risk limits']
+  ];
+  var TRADING_CHIPS = [['equityforecast', 'Equity and index'], ['fxoutlook', 'Currencies'], ['commodity', 'Commodities'], ['tradesetup', 'Trade setup'], ['algostrategy', 'Algorithmic'], ['hftstrategy', 'High-frequency']];
+  var LINKS = [
+    ['https://nexgenaiconsole.com/console', 'NexGen AI Console', 'nexgenaiconsole.com/console'],
+    ['https://nexgenaiconsole.com/product', 'NexGen Product', 'nexgenaiconsole.com/product'],
+    ['https://www.corverxis.com', 'Corverxis Technologies', 'www.corverxis.com']
+  ];
 
   var style = document.createElement('style');
   style.textContent = [
@@ -53,12 +58,20 @@
     '.hm-btn.p{background:var(--grad);border-color:transparent;color:#021830;box-shadow:var(--glow)}',
     '.hm-flow,.hm-card,.hm-step{background:var(--surface);border:1px solid var(--b);border-radius:18px;box-shadow:var(--shadow)}',
     '.hm-flow{padding:22px}.hm-flow h3{font-size:14px;margin-bottom:14px}',
-    '.hm-agent{display:flex;gap:14px;align-items:center;padding:10px 0;position:relative}',
-    '.hm-agent i{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;background:var(--grad);color:#021830}',
-    '.hm-agent:not(:last-child):after{content:"";position:absolute;left:15px;top:42px;height:10px;width:2px;background:var(--b3)}',
-    '.hm-agent b{display:block;color:var(--strong);font-size:13.5px}.hm-agent span{font-size:12.5px;color:var(--muted)}',
+    '.hm-agent{display:flex;gap:14px;align-items:center;width:100%;text-align:left;font:inherit;padding:12px;margin-bottom:10px;border-radius:14px;border:1px solid var(--b2);background:transparent;cursor:pointer;transition:border-color .2s,transform .15s}',
+    '.hm-agent:hover{border-color:var(--accent);transform:translateX(3px)}',
+    '.hm-agent i{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--grad);color:#021830}.hm-agent i svg{width:21px;height:21px}',
+    '.hm-agent b{display:block;color:var(--strong);font-size:14px}.hm-agent span{display:block;font-size:12.5px;line-height:1.45;color:var(--muted)}',
+    '.hm-agent u{margin-left:auto;text-decoration:none;color:var(--accent);font-weight:800}',
+    '.hm-pipe{font-size:12px;color:var(--muted);margin-top:4px}',
+    '.hm-two,.hm-links{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:22px}',
+    '.hm-links{grid-template-columns:repeat(3,1fr)}',
+    '.hm-link{display:block;padding:18px 20px;text-decoration:none;background:var(--surface);border:1px solid var(--b);border-radius:16px;box-shadow:var(--shadow);transition:border-color .2s,transform .15s}',
+    '.hm-link:hover{border-color:var(--accent);transform:translateY(-2px)}',
+    '.hm-link b{display:block;color:var(--strong);font-size:15px}.hm-link span{display:block;margin-top:4px;font-size:12.5px;color:var(--accent);overflow-wrap:anywhere}',
+    '.hm-off{margin-top:auto;font-size:12.5px;color:var(--muted)}',
     '.hm h2{font-size:26px;margin:64px 0 6px}.hm-lead{color:var(--muted);margin-bottom:22px}',
-    '.hm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}',
+    '.hm-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}',
     '.hm-card{padding:22px;display:flex;flex-direction:column;transition:transform .2s,border-color .2s}',
     '.hm-card:hover{transform:translateY(-3px);border-color:var(--b3)}',
     '.hm-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--a2);border:1px solid var(--b2);color:var(--accent);margin-bottom:14px}.hm-ico svg{width:22px;height:22px}',
@@ -71,9 +84,9 @@
     '.hm-step{padding:20px}.hm-step em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent)}',
     '.hm-step b{display:block;color:var(--strong);margin:8px 0 6px}.hm-step p{font-size:13px;line-height:1.55;color:var(--dim)}',
     '.hm-note{margin-top:40px;padding-top:20px;border-top:1px solid var(--b);font-size:12.5px;line-height:1.6;color:var(--muted)}',
-    '@media(max-width:1100px){.hm-grid,.hm-steps{grid-template-columns:repeat(2,1fr)}}',
+    '@media(max-width:1100px){.hm-steps{grid-template-columns:repeat(2,1fr)}}',
     '@media(max-width:900px){.hm-hero{grid-template-columns:1fr}.hm{padding:32px 16px}}',
-    '@media(max-width:620px){.hm-grid,.hm-steps{grid-template-columns:1fr}}',
+    '@media(max-width:620px){.hm-grid,.hm-steps,.hm-two,.hm-links{grid-template-columns:1fr}}',
     '@media(prefers-reduced-motion:reduce){.hm *{transition:none!important}}'
   ].join('');
   document.head.appendChild(style);
@@ -90,10 +103,18 @@
   // Only offer what this person actually has (Live Trading is hidden until switched on).
   function available(id) { var t = document.getElementById(id); return !!t && t.style.display !== 'none'; }
   function render() {
+    var chip = function (tabId, c) { return '<button type="button" class="hm-chip" data-tab="' + tabId + '" data-report="' + c[0] + '">' + c[1] + '</button>'; };
+    var head = function (icon, title, text) { return '<article class="hm-card"><div class="hm-ico">' + ICONS[icon] + '</div><h3>' + title + '</h3><p>' + text + '</p><div class="hm-chips">'; };
+    var open = function (tabId, label) { return '</div><button type="button" class="hm-open" data-tab="' + tabId + '">' + label + ' &rarr;</button></article>'; };
+    var trading = head('trading', 'Trading Agent', 'Forecast financial, currency and commodity markets, and design trading strategies.') +
+      TRADING_CHIPS.map(function (c) { return chip('tabTrading', c); }).join('') + open('tabTrading', 'Open Trading Agent');
+    var live = head('live', 'Live Trading', 'Trade through a connected broker, starting on a paper account. Every order needs your approval.') +
+      ['Risk limits', 'Backtest', 'Kill switch'].map(function (c) { return '<span class="hm-chip">' + c + '</span>'; }).join('') +
+      (available('tabLive') ? open('tabLive', 'Open Live Trading') : '</div><div class="hm-off">Not switched on for your account.</div></article>');
     var cards = TOOLS.filter(function (t) { return available(t[0]); }).map(function (t) {
       return '<article class="hm-card"><div class="hm-ico">' + ICONS[t[1]] + '</div><h3>' + t[2] + '</h3><p>' + t[3] + '</p><div class="hm-chips">' +
         t[4].map(function (c) {
-          return c[0] ? '<button type="button" class="hm-chip" data-tab="' + t[0] + '" data-report="' + c[0] + '">' + c[1] + '</button>' : '<span class="hm-chip">' + c[1] + '</span>';
+          return chip(t[0], c);
         }).join('') + '</div><button type="button" class="hm-open" data-tab="' + t[0] + '">Open ' + t[2] + ' &rarr;</button></article>';
     }).join('');
     home.innerHTML = '<div class="hm">' +
@@ -101,14 +122,18 @@
       '<h1>From company records to <span>finished financial work.</span></h1>' +
       '<p class="hm-sub">Draft statements, accounting schedules, audit papers and market analysis in one place. Attach your documents, let NexGen prepare the work, then review and share it.</p>' +
       '<div class="hm-cta"><button type="button" class="hm-btn p" data-tab="tabStatements" data-report="income">Create a report</button>' +
-      '<button type="button" class="hm-btn" data-tab="tabAgents">Ask the agent team</button></div></div>' +
-      '<aside class="hm-flow"><h3>How the agent team works</h3>' + AGENTS.map(function (a, i) {
-        return '<div class="hm-agent"><i>' + (i + 1) + '</i><div><b>' + a[0] + ' Agent</b><span>' + a[1] + '</span></div></div>';
-      }).join('') + '</aside></section>' +
+      '<button type="button" class="hm-btn" data-tab="tabTrading">Open the Trading Agent</button></div></div>' +
+      '<aside class="hm-flow"><h3>Your three AI agents</h3>' + AGENTS.map(function (a) {
+        return '<button type="button" class="hm-agent" data-tab="tabAgents" data-team="' + a[0] + '"><i>' + ICONS[a[1]] + '</i><div><b>' + a[2] + '</b><span>' + a[3] + '</span></div><u>&rarr;</u></button>';
+      }).join('') + '<div class="hm-pipe">Each one works in four steps: Research &rarr; Analysis &rarr; Action &rarr; Quality check.</div></aside></section>' +
+      '<h2>Trading</h2><p class="hm-lead">Research the markets, then act on your decisions.</p><section class="hm-two">' + trading + live + '</section>' +
       '<h2>Your finance workspace</h2><p class="hm-lead">Pick a tool, or jump straight to a report.</p><section class="hm-grid">' + cards + '</section>' +
       '<h2>From question to file</h2><section class="hm-steps">' + STEPS.map(function (s, i) {
         return '<div class="hm-step"><em>0' + (i + 1) + '</em><b>' + s[0] + '</b><p>' + s[1] + '</p></div>';
       }).join('') + '</section>' +
+      '<h2>NexGen and Corverxis</h2><nav class="hm-links">' + LINKS.map(function (l) {
+        return '<a class="hm-link" href="' + l[0] + '" target="_blank" rel="noopener noreferrer"><b>' + l[1] + ' &#8599;</b><span>' + l[2] + '</span></a>';
+      }).join('') + '</nav>' +
       '<p class="hm-note">NexGen Finance produces AI-generated drafts and research, which can be wrong. Have a qualified professional review them before you rely on them. Nothing here is investment, tax or audit advice.</p></div>';
   }
   home.onclick = function (e) {
@@ -116,6 +141,8 @@
     if (!el) return;
     var id = el.getAttribute('data-tab'), report = el.getAttribute('data-report');
     document.getElementById(id).click();
+    var team = el.getAttribute('data-team');
+    if (team) document.querySelector('#sbAgents [data-team="' + team + '"]').click();
     if (report) window.setReportType(id.slice(3).toLowerCase(), report);
   };
   new MutationObserver(function () { if (main.classList.contains('nx-home-on')) render(); })
