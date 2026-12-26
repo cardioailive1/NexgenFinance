@@ -1,91 +1,133 @@
-/* "Home" tab: NexGen Finance features, with the product page underneath. product.html is shown unedited. */
+/* "Home" tab: what NexGen Finance does, with a shortcut into every tool. */
 (function () {
   'use strict';
-  var SITE = 'https://nexgenfrontierlab.com'; // where the product page's own "/console" and "/pricing" links live
-  var FEATURES = [
-    ['tabStatements', '&#x1F4C4;', 'Financial Statements', 'Income, balance sheet, cash flow'],
-    ['tabAccounting', '&#x1F4D2;', 'Accounting', 'Journals and ledgers'],
-    ['tabAudit', '&#x1F50D;', 'Audit', 'Risk assessment and testing'],
-    ['tabMarket', '&#x1F4C8;', 'Market Analysis', 'Company and market research'],
-    ['tabTrading', '&#x1F4B9;', 'Trading Agent', 'Forecasts, algorithmic and HFT'],
-    ['tabAgents', '&#x1F916;', 'Agent Builds', 'Multi-agent analysis'],
-    ['tabLive', '&#x1F4B1;', 'Live Trading', 'Orders you approve yourself']
+  var svg = function (d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
+  var ICONS = {
+    statements: svg('<path d="M6 3h9l4 4v14H5V3z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>'),
+    accounting: svg('<path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM4 19a2 2 0 0 1 2-2h13M9 8h6"/>'),
+    audit: svg('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'),
+    market: svg('<path d="M4 4v16h16"/><path d="M8 15l3-4 3 2 5-6"/>'),
+    trading: svg('<path d="M7 4v3M7 17v3M17 3v4M17 15v5"/><rect x="5" y="7" width="4" height="10" rx="1"/><rect x="15" y="7" width="4" height="8" rx="1"/>'),
+    agents: svg('<circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M11 7L6 16M13 7l5 9M7.5 18h9"/>'),
+    live: svg('<path d="M3 12h4l3-8 4 16 3-8h4"/>')
+  };
+  // [tab id, icon, title, what it does, [[report key, label]...], action label]
+  var TOOLS = [
+    ['tabStatements', 'statements', 'Financial Statements', 'Turn your figures and records into formatted statements.',
+      [['income', 'Income statement'], ['balance', 'Balance sheet'], ['cashflow', 'Cash flow'], ['equity', 'Equity'], ['annual', 'Annual report']]],
+    ['tabAccounting', 'accounting', 'Accounting', 'Prepare the day-to-day and month-end work.',
+      [['journal', 'Journal entries'], ['ledger', 'General ledger'], ['reconcile', 'Bank reconciliation'], ['depreciation', 'Depreciation'], ['payroll', 'Payroll'], ['tax', 'Tax provision']]],
+    ['tabAudit', 'audit', 'Audit', 'Plan, test and document an audit.',
+      [['riskassess', 'Risk assessment'], ['controls', 'Internal controls'], ['substantive', 'Testing plan'], ['findings', 'Findings'], ['opinion', 'Opinion draft'], ['compliance', 'Checklist']]],
+    ['tabMarket', 'market', 'Market Analysis', 'Value companies and compare them with their peers.',
+      [['company', 'Valuation'], ['ratio', 'Ratios'], ['competitor', 'Benchmarking'], ['sector', 'Sector report'], ['investment', 'Investment memo'], ['forecast', 'Forecast']]],
+    ['tabTrading', 'trading', 'Trading Agent', 'Research equities, currencies and commodities, and design strategies.',
+      [['equityforecast', 'Equity and index'], ['fxoutlook', 'Currencies'], ['commodity', 'Commodities'], ['tradesetup', 'Trade setup'], ['algostrategy', 'Algorithmic'], ['hftstrategy', 'High-frequency']]],
+    ['tabAgents', 'agents', 'Agent Builds', 'A team of agents researches, analyses, recommends and checks its own work.',
+      [[null, 'Financial analysis'], [null, 'Market analysis'], [null, 'Trading analysis']]],
+    ['tabLive', 'live', 'Live Trading', 'Practise on a paper account. Every order needs your approval.',
+      [[null, 'Risk limits'], [null, 'Backtest'], [null, 'Kill switch']]]
   ];
+  var STEPS = [
+    ['Bring your records', 'Type the details, or attach up to 5 PDF, Word, Excel, PowerPoint or CSV files.'],
+    ['NexGen does the work', 'Choose a report, or give the agent team a question to work through.'],
+    ['Review it', 'Read the draft and check the figures against your sources.'],
+    ['Share it', 'Download as PDF, Excel (opens in Google Sheets), Word or PowerPoint.']
+  ];
+  var AGENTS = [['Research', 'Gathers the facts'], ['Analysis', 'Works the numbers'], ['Action', 'Recommends next steps'], ['Quality', 'Checks the result']];
+
   var style = document.createElement('style');
-  style.textContent =
-    '#nxHome{display:none;flex:1;min-width:0;min-height:0;flex-direction:column}' +
-    '.main.nx-home-on>*:not(#nxHome){display:none!important}.main.nx-home-on>#nxHome{display:flex}' +
-    '.nx-feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;padding:14px 18px;border-bottom:1px solid var(--b2)}' +
-    '.nx-feat{text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--b2);background:var(--surface);color:var(--dim);cursor:pointer;font:inherit;font-size:11.5px}' +
-    '.nx-feat b{display:block;color:var(--strong);font-size:12.5px;margin-bottom:2px}.nx-feat:hover{border-color:var(--accent)}' +
-    '#nxHome iframe{flex:1;min-height:0;width:100%;border:0}' +
-    '@media(max-width:900px){.nx-feats{display:flex;overflow-x:auto}.nx-feat{flex:0 0 170px}}';
+  style.textContent = [
+    '#nxHome{display:none;flex:1;min-width:0;min-height:0;overflow-y:auto;background:radial-gradient(900px 420px at 85% -80px,var(--a2),transparent 70%),linear-gradient(var(--grid) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/44px 44px,var(--bg)}',
+    '.main.nx-home-on>*:not(#nxHome){display:none!important}.main.nx-home-on>#nxHome{display:block}',
+    '.hm{max-width:1180px;margin:0 auto;padding:56px 28px 40px}',
+    '.hm h1,.hm h2,.hm h3{font-family:var(--display);color:var(--strong);letter-spacing:-.02em}',
+    '.hm-hero{display:grid;grid-template-columns:1.2fr .8fr;gap:48px;align-items:center}',
+    '.hm-eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}',
+    '.hm h1{font-size:clamp(34px,4.6vw,56px);line-height:1.06;margin:16px 0 18px}',
+    '.hm h1 span{color:var(--accent)}',
+    '.hm-sub{font-size:17px;line-height:1.65;color:var(--dim);max-width:560px}',
+    '.hm-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}',
+    '.hm-btn{padding:13px 22px;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;border:1px solid var(--b2);background:var(--surface);color:var(--strong);transition:transform .15s,box-shadow .2s,border-color .2s}',
+    '.hm-btn:hover{transform:translateY(-2px);border-color:var(--accent)}',
+    '.hm-btn.p{background:var(--grad);border-color:transparent;color:#021830;box-shadow:var(--glow)}',
+    '.hm-flow,.hm-card,.hm-step{background:var(--surface);border:1px solid var(--b);border-radius:18px;box-shadow:var(--shadow)}',
+    '.hm-flow{padding:22px}.hm-flow h3{font-size:14px;margin-bottom:14px}',
+    '.hm-agent{display:flex;gap:14px;align-items:center;padding:10px 0;position:relative}',
+    '.hm-agent i{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:12px;background:var(--grad);color:#021830}',
+    '.hm-agent:not(:last-child):after{content:"";position:absolute;left:15px;top:42px;height:10px;width:2px;background:var(--b3)}',
+    '.hm-agent b{display:block;color:var(--strong);font-size:13.5px}.hm-agent span{font-size:12.5px;color:var(--muted)}',
+    '.hm h2{font-size:26px;margin:64px 0 6px}.hm-lead{color:var(--muted);margin-bottom:22px}',
+    '.hm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}',
+    '.hm-card{padding:22px;display:flex;flex-direction:column;transition:transform .2s,border-color .2s}',
+    '.hm-card:hover{transform:translateY(-3px);border-color:var(--b3)}',
+    '.hm-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--a2);border:1px solid var(--b2);color:var(--accent);margin-bottom:14px}.hm-ico svg{width:22px;height:22px}',
+    '.hm-card h3{font-size:17px;margin-bottom:6px}.hm-card p{color:var(--dim);font-size:13.5px;line-height:1.55;margin-bottom:14px}',
+    '.hm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}',
+    '.hm-chip{font:inherit;font-size:11.5px;padding:5px 10px;border-radius:99px;border:1px solid var(--b2);background:transparent;color:var(--dim)}',
+    'button.hm-chip{cursor:pointer}button.hm-chip:hover{border-color:var(--accent);color:var(--accent)}',
+    '.hm-open{margin-top:auto;align-self:flex-start;background:none;border:0;padding:0;font:inherit;font-weight:700;font-size:13px;color:var(--accent);cursor:pointer}',
+    '.hm-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:22px}',
+    '.hm-step{padding:20px}.hm-step em{font-style:normal;font-family:var(--mono);font-size:12px;color:var(--accent)}',
+    '.hm-step b{display:block;color:var(--strong);margin:8px 0 6px}.hm-step p{font-size:13px;line-height:1.55;color:var(--dim)}',
+    '.hm-note{margin-top:40px;padding-top:20px;border-top:1px solid var(--b);font-size:12.5px;line-height:1.6;color:var(--muted)}',
+    '@media(max-width:1100px){.hm-grid,.hm-steps{grid-template-columns:repeat(2,1fr)}}',
+    '@media(max-width:900px){.hm-hero{grid-template-columns:1fr}.hm{padding:32px 16px}}',
+    '@media(max-width:620px){.hm-grid,.hm-steps{grid-template-columns:1fr}}',
+    '@media(prefers-reduced-motion:reduce){.hm *{transition:none!important}}'
+  ].join('');
   document.head.appendChild(style);
 
   var main = document.querySelector('.main'), tabs = document.getElementById('moduleTabs');
   var home = document.createElement('div');
   home.id = 'nxHome';
-  home.innerHTML = '<div class="nx-feats" aria-label="NexGen Finance features"></div>';
   main.appendChild(home);
-  var feats = home.firstChild, frame = null;
 
   var tab = document.createElement('button');
   tab.className = 'module-tab'; tab.id = 'tabHome'; tab.type = 'button'; tab.innerHTML = '&#x1F3E0; Home';
   tabs.insertBefore(tab, tabs.firstChild);
 
   // Only offer what this person actually has (Live Trading is hidden until switched on).
-  function cards() {
-    feats.innerHTML = FEATURES.filter(function (f) { var t = document.getElementById(f[0]); return t && t.style.display !== 'none'; })
-      .map(function (f) { return '<button type="button" class="nx-feat" data-tab="' + f[0] + '"><b>' + f[1] + ' ' + f[2] + '</b>' + f[3] + '</button>'; }).join('');
+  function available(id) { var t = document.getElementById(id); return !!t && t.style.display !== 'none'; }
+  function render() {
+    var cards = TOOLS.filter(function (t) { return available(t[0]); }).map(function (t) {
+      return '<article class="hm-card"><div class="hm-ico">' + ICONS[t[1]] + '</div><h3>' + t[2] + '</h3><p>' + t[3] + '</p><div class="hm-chips">' +
+        t[4].map(function (c) {
+          return c[0] ? '<button type="button" class="hm-chip" data-tab="' + t[0] + '" data-report="' + c[0] + '">' + c[1] + '</button>' : '<span class="hm-chip">' + c[1] + '</span>';
+        }).join('') + '</div><button type="button" class="hm-open" data-tab="' + t[0] + '">Open ' + t[2] + ' &rarr;</button></article>';
+    }).join('');
+    home.innerHTML = '<div class="hm">' +
+      '<section class="hm-hero"><div><div class="hm-eyebrow">NexGen Finance</div>' +
+      '<h1>From company records to <span>finished financial work.</span></h1>' +
+      '<p class="hm-sub">Draft statements, accounting schedules, audit papers and market analysis in one place. Attach your documents, let NexGen prepare the work, then review and share it.</p>' +
+      '<div class="hm-cta"><button type="button" class="hm-btn p" data-tab="tabStatements" data-report="income">Create a report</button>' +
+      '<button type="button" class="hm-btn" data-tab="tabAgents">Ask the agent team</button></div></div>' +
+      '<aside class="hm-flow"><h3>How the agent team works</h3>' + AGENTS.map(function (a, i) {
+        return '<div class="hm-agent"><i>' + (i + 1) + '</i><div><b>' + a[0] + ' Agent</b><span>' + a[1] + '</span></div></div>';
+      }).join('') + '</aside></section>' +
+      '<h2>Your finance workspace</h2><p class="hm-lead">Pick a tool, or jump straight to a report.</p><section class="hm-grid">' + cards + '</section>' +
+      '<h2>From question to file</h2><section class="hm-steps">' + STEPS.map(function (s, i) {
+        return '<div class="hm-step"><em>0' + (i + 1) + '</em><b>' + s[0] + '</b><p>' + s[1] + '</p></div>';
+      }).join('') + '</section>' +
+      '<p class="hm-note">NexGen Finance produces AI-generated drafts and research, which can be wrong. Have a qualified professional review them before you rely on them. Nothing here is investment, tax or audit advice.</p></div>';
   }
-  feats.onclick = function (e) {
-    var card = e.target.closest('.nx-feat');
-    if (card) document.getElementById(card.getAttribute('data-tab')).click();
+  home.onclick = function (e) {
+    var el = e.target.closest('[data-tab]');
+    if (!el) return;
+    var id = el.getAttribute('data-tab'), report = el.getAttribute('data-report');
+    document.getElementById(id).click();
+    if (report) window.setReportType(id.slice(3).toLowerCase(), report);
   };
-  new MutationObserver(cards).observe(tabs, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
-
-  var theme = function () { return document.documentElement.getAttribute('data-theme'); };
-  function matchTheme(from, to) {
-    var t = from.getAttribute('data-theme');
-    if (t && to.getAttribute('data-theme') !== t) to.setAttribute('data-theme', t);
-  }
-  function wireFrame() {
-    var doc = frame.contentDocument;
-    if (!doc || !doc.body) return;
-    matchTheme(document.documentElement, doc.documentElement);
-    new MutationObserver(function () {
-      if (doc.documentElement.getAttribute('data-theme') !== theme()) {
-        matchTheme(doc.documentElement, document.documentElement);
-        try { localStorage.setItem('nx-theme', theme()); } catch (e) {}
-      }
-    }).observe(doc.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-    // Open the page's outward links in a new tab so they never replace the app.
-    doc.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('a[href]');
-      if (!a) return;
-      var href = a.getAttribute('href');
-      if (href.charAt(0) === '#') return;
-      if (href.charAt(0) === '/') a.setAttribute('href', SITE + href);
-      a.setAttribute('target', '_blank');
-      a.setAttribute('rel', 'noopener');
-    }, true);
-  }
-  new MutationObserver(function () { if (frame && frame.contentDocument) matchTheme(document.documentElement, frame.contentDocument.documentElement); })
-    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(function () { if (main.classList.contains('nx-home-on')) render(); })
+    .observe(tabs, { subtree: true, childList: true, attributes: true, attributeFilter: ['style'] });
 
   var leave = function () { main.classList.remove('nx-home-on'); tab.className = 'module-tab'; };
   function show() {
     tabs.querySelectorAll('.module-tab').forEach(function (b) { b.className = 'module-tab'; });
     tab.className = 'module-tab active';
+    render();
     main.classList.add('nx-home-on');
-    cards();
-    if (!frame) { // loaded on first view, not for signed-out visitors
-      frame = document.createElement('iframe');
-      frame.title = 'NexGen by Corverxis: product page';
-      frame.onload = wireFrame;
-      frame.src = '/product.html';
-      home.appendChild(frame);
-    }
+    home.scrollTop = 0;
   }
   tab.onclick = show;
   tabs.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && b !== tab) leave(); });
