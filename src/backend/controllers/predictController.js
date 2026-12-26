@@ -9,6 +9,8 @@ const engine = require('../services/predict/engine');
 const store = require('../services/predict/store');
 const { isAdmin } = require('../services/trading/access');
 const rules = require('../services/predict/regulated');
+const live = require('../services/predict/live');
+const version = () => (live.live() ? config.predict.live.disclosureVersion : rules.DISCLOSURE_VERSION);
 
 const CATEGORIES = ['Economy', 'Markets', 'Companies', 'Technology', 'Climate', 'Other'];
 
@@ -30,8 +32,8 @@ function handle(fn, { adminOnly = false, open = false } = {}) {
       const user = await prisma.user.findUnique({ where: { id: req.user.id } });
       if (!user) return res.status(401).json({ error: 'Sign in again' });
       const admin = isAdmin(user);
-      // There is no live mode. An unrecognised mode switches the market off rather than guessing.
-      if (!config.predict.enabled || !['practice', 'test'].includes(config.predict.mode)) return open ? res.json({ visible: false }) : res.status(403).json({ error: 'NexGenPredict is switched off' });
+      // An unrecognised mode switches the market off rather than guessing.
+      if (!config.predict.enabled || !['practice', 'test', 'live'].includes(config.predict.mode)) return open ? res.json({ visible: false }) : res.status(403).json({ error: 'NexGenPredict is switched off' });
       if (adminOnly && !admin) return res.status(403).json({ error: 'Administrators only' });
       return res.json(await fn(req, { user, admin }));
     } catch (err) {
@@ -59,13 +61,15 @@ async function funds(uid) {
 
 exports.status = handle(async (req, ctx) => {
   const [f, s] = await Promise.all([funds(ctx.user.id), store.settings()]);
-  const test = store.test();
+  const regulated = store.regulated();
+  const closed = live.live() && !live.open(s);
   return {
     visible: true, mode: config.predict.mode, admin: ctx.admin, halted: s.halted, balance: f.balance, available: f.available, suspended: f.suspended, categories: CATEGORIES, limits: engine.LIMITS,
-    ...(test && {
-      blocked: ctx.admin ? null : rules.blocked(f.account, config.predict.allowedStates, Date.now()),
+    ...(regulated && {
+      open: !closed,
+      blocked: ctx.admin ? null : closed ? 'Real-money trading is not open' : rules.blocked(f.account, config.predict.allowedStates, Date.now(), version()),
       kyc: { status: f.account.kyc?.status || 'none', reason: f.account.kyc?.reason || '' },
-      accepted: f.account.accepted === rules.DISCLOSURE_VERSION, disclosures: rules.DISCLOSURES, states: config.predict.allowedStates,
+      accepted: f.account.accepted === version(), version: version(), disclosures: live.live() ? config.predict.live.disclosures : rules.DISCLOSURES, states: config.predict.allowedStates,
       ownLimit: f.account.ownLimit ?? null, platformLimit: config.predict.dailyDepositLimit * 100, excludedUntil: f.account.excludedUntil || null,
     }),
   };
@@ -106,14 +110,16 @@ exports.order = handle(async (req, ctx) => {
   const { marketId, side } = req.body || {};
   const price = Number(req.body?.price), qty = Number(req.body?.qty);
   const result = await store.locked(async (db) => {
-    if ((await store.settings(db)).halted) stop('Trading is paused by the administrator');
+    const s = await store.settings(db);
+    if (s.halted) stop('Trading is paused by the administrator');
+    if (live.live() && !live.open(s)) stop('Real-money trading is not open');
     const markets = await store.openMarkets(db);
     const market = markets.find((m) => m.id === marketId);
     if (!market) stop('This market is not open');
     const accounts = {};
     for (const id of new Set([uid, ...market.orders.map((o) => o.uid)])) accounts[id] = await store.account(db, id);
     if (accounts[uid].suspended) stop('Your trading is suspended. Contact support.');
-    const why = store.test() && rules.blocked(accounts[uid], config.predict.allowedStates, Date.now());
+    const why = store.regulated() && rules.blocked(accounts[uid], config.predict.allowedStates, Date.now(), version());
     if (why) stop(why);
     const before = new Map(Object.values(accounts).map((a) => [a.uid, JSON.stringify(a)]));
     const r = engine.placeOrder({ markets, market, accounts, uid, side, price, qty, id: uuidv4(), now: Date.now() });
@@ -154,7 +160,7 @@ exports.create = handle(async (req, ctx) => {
   };
   await store.locked(async (db) => {
     if ((await store.openMarkets(db)).length >= 200) stop('Settle some markets before adding more');
-    if (store.test()) market.status = 'proposed'; // a second administrator must approve it
+    if (store.regulated()) market.status = 'proposed'; // a second administrator must approve it
     await store.saveMarket(db, market, ctx.user.id);
     await store.record(db, 'market-proposed', { by: ctx.user.id, market: market.id, title: market.title, rules: market.rules, source: market.source, closesAt: market.closesAt });
   });
@@ -169,7 +175,7 @@ exports.settle = handle(async (req, ctx) => {
     const market = (await store.openMarkets(db)).find((m) => m.id === req.params.id);
     if (!market) stop('Market not found or already settled');
     if (!['yes', 'no', 'void'].includes(outcome)) stop('Outcome must be yes, no or void');
-    if (store.test()) {
+    if (store.regulated()) {
       const p = market.proposal;
       if (!p || p.outcome !== outcome) {
         market.proposal = { outcome, evidence, by: ctx.user.id };
@@ -196,7 +202,7 @@ exports.settle = handle(async (req, ctx) => {
 exports.halt = handle(async (req, ctx) => {
   const halted = req.body?.halted === true;
   await store.locked(async (db) => {
-    await store.saveSettings(db, { halted }, ctx.user.id);
+    await store.saveSettings(db, { ...(await store.settings(db)), halted }, ctx.user.id);
     await store.record(db, halted ? 'halt' : 'resume', { by: ctx.user.id });
   });
   await audit(req, halted ? 'halt' : 'resume', {});
@@ -225,4 +231,4 @@ exports.suspend = handle(async (req, ctx) => {
   return { ok: true };
 }, { adminOnly: true });
 
-Object.assign(exports, { handle, stop, audit, summary });
+Object.assign(exports, { handle, stop, audit, summary, version });

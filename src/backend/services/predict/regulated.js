@@ -1,8 +1,5 @@
 'use strict';
-/**
- * Rules for the regulated flow (pure functions). It runs on SIMULATED money in "test" mode.
- * There is deliberately no live mode: real money needs licensed providers, approvals and a code change.
- */
+/** Rules for the regulated flow (pure functions), shared by test (simulated money) and live. */
 const { Rejected } = require('./engine');
 
 const DISCLOSURE_VERSION = 'draft-1';
@@ -20,8 +17,8 @@ const LAUNCH_BLOCKERS = [
   'CFTC designation as a contract market (DCM)',
   'Clearing through a registered derivatives clearing organization (DCO)',
   'Approved rulebook, compliance manual and contract terms',
-  'Identity, sanctions and fraud screening from a licensed vendor (this build only simulates it)',
-  'Segregated customer funds with a bank and payment provider (this build only simulates it)',
+  'Identity, sanctions and fraud screening from a licensed vendor, connected and tested',
+  'Segregated customer funds with a bank and payment provider, connected and tested',
   'Surveillance and compliance staff, and a chief compliance officer',
   'Independent security test, disaster recovery plan and capacity testing',
   'Legal position for each state served',
@@ -35,7 +32,7 @@ const age = (dob, now) => {
 };
 
 /** Simulated identity check. A real vendor replaces this; names containing REVIEW or SANCTIONED exercise the other paths. */
-function screenIdentity({ name, dob, address, state }, allowedStates, now) {
+function screenIdentity({ name, dob, address, state }, allowedStates, now, { simulated = true } = {}) {
   const clean = { name: String(name || '').trim(), dob: String(dob || ''), address: String(address || '').trim(), state: String(state || '').trim().toUpperCase() };
   if (clean.name.length < 3 || clean.name.length > 120) throw new Rejected('Enter your full legal name');
   if (clean.address.length < 8 || clean.address.length > 200) throw new Rejected('Enter your home address');
@@ -44,17 +41,17 @@ function screenIdentity({ name, dob, address, state }, allowedStates, now) {
   let status = 'approved', reason = '';
   if (age(clean.dob, now) < 18) { status = 'rejected'; reason = 'You must be at least 18'; }
   else if (!allowedStates.includes(clean.state)) { status = 'rejected'; reason = 'Not available in your state'; }
-  else if (/sanctioned/i.test(clean.name)) { status = 'rejected'; reason = 'Identity screening failed'; }
-  else if (/review/i.test(clean.name)) { status = 'pending'; reason = 'Waiting for a compliance review'; }
+  else if (simulated && /sanctioned/i.test(clean.name)) { status = 'rejected'; reason = 'Identity screening failed'; }
+  else if (simulated && /review/i.test(clean.name)) { status = 'pending'; reason = 'Waiting for a compliance review'; }
   return { identity: clean, status, reason };
 }
 
 /** Why this account may not trade or add money, or null. */
-function blocked(account, allowedStates, now) {
+function blocked(account, allowedStates, now, version = DISCLOSURE_VERSION) {
   if (account.suspended) return 'Your trading is suspended. Contact support.';
   if (account.kyc?.status !== 'approved') return 'Verify your identity first';
   if (!allowedStates.includes(account.kyc.state)) return 'Not available in your state';
-  if (account.accepted !== DISCLOSURE_VERSION) return 'Accept the current risk disclosures first';
+  if (account.accepted !== version) return 'Accept the current risk disclosures first';
   if (account.excludedUntil && Date.parse(account.excludedUntil) > now) return `You excluded yourself until ${account.excludedUntil.slice(0, 10)}`;
   return null;
 }
@@ -79,7 +76,8 @@ function reconcile({ totals, accounts, markets, withdrawals }) {
   const bank = totals.deposited - totals.withdrawn;
   const balances = accounts.reduce((s, a) => s + a.balance, 0);
   const collateral = markets.reduce((s, m) => s + 100 * Object.values(m.positions).reduce((t, p) => t + Math.max(0, p), 0), 0);
-  const pending = withdrawals.filter((w) => w.status === 'pending').reduce((s, w) => s + w.amount, 0);
+  // A withdrawal being sent is still owed until the provider confirms it.
+  const pending = withdrawals.filter((w) => w.status === 'pending' || w.status === 'sending').reduce((s, w) => s + w.amount, 0);
   const difference = bank - balances - collateral - pending;
   const unmatched = markets.filter((m) => Object.values(m.positions).reduce((s, p) => s + p, 0) !== 0).map((m) => m.id);
   return { bank, balances, collateral, pending, difference, unmatched, ok: difference === 0 && unmatched.length === 0 };

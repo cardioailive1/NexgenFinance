@@ -49,6 +49,17 @@ const config = {
     startingCredits: Math.max(1, parseInt(optional('PREDICT_STARTING_CREDITS', '1000'), 10) || 1000),
     // 'practice' (free credits) or 'test' (full regulated flow on simulated money). Anything else switches it off.
     mode: optional('PREDICT_MODE', 'practice'),
+    // Live mode stays locked until every one of these is set (see docs/PREDICT.md).
+    live: {
+      dcmApproval: optional('PREDICT_DCM_APPROVAL', ''),
+      clearing: optional('PREDICT_CLEARING_APPROVAL', ''),
+      legalSignoff: optional('PREDICT_LEGAL_SIGNOFF', ''),
+      providerUrl: optional('PREDICT_PROVIDER_URL', ''),
+      providerKey: optional('PREDICT_PROVIDER_KEY', ''),
+      webhookSecret: optional('PREDICT_WEBHOOK_SECRET', ''),
+      disclosures: optional('PREDICT_DISCLOSURES', '').split('|').map((s) => s.trim()).filter(Boolean),
+      disclosureVersion: optional('PREDICT_DISCLOSURES_VERSION', ''),
+    },
     allowedStates: optional('PREDICT_ALLOWED_STATES', '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean),
     dailyDepositLimit: Math.max(1, parseInt(optional('PREDICT_DAILY_DEPOSIT_LIMIT', '1000'), 10) || 1000),
   },

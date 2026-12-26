@@ -62,15 +62,17 @@
   function area(id, label, hint) { return '<div class="field-row single"><div><label class="field-label" for="' + id + '">' + label + '</label><textarea class="field-textarea" id="' + id + '" placeholder="' + hint + '"></textarea></div></div>'; }
   var btn = function (id, label, cls) { return '<button type="button" class="btn ' + (cls || 'btn-primary') + '" id="' + id + '">' + label + '</button>'; };
 
-  var test = function () { return S && S.mode === 'test'; };
+  var test = function () { return S && (S.mode === 'test' || S.mode === 'live'); }; // the full customer flow
+  var real = function () { return S && S.mode === 'live'; };
+  var external = function (u) { if (/^https:\/\//.test(u || '')) window.location.assign(u); };
   var pill = function (v, label) { return '<button type="button" class="pd-pill' + (view === v ? ' on' : '') + '" data-go="' + v + '">' + label + '</button>'; };
   var money = function (v) { return Math.round(Number(v) * 100); };
   var post = function (path, body, done) { return api(path, body).then(function (r) { if (done) toast(done); return load().then(function () { return r; }); }).catch(fail); };
 
   function shell(body) {
     root.innerHTML = '<div class="pd"><div class="pd-top"><div><h2>NexGenPredict</h2><div class="nx-hint">Trade Yes or No on what happens next. Winning contracts pay $1.00.</div></div>' +
-      '<div class="pd-bal">Available ' + (test() ? 'simulated balance' : 'practice credits') + '<b>' + usd(S.available) + '</b>of ' + usd(S.balance) + ' balance</div></div>' +
-      '<div class="pd-warn">' + (test() ? '<b>Test mode.</b> All money is simulated. Nothing is charged or paid.' : 'Practice market. Credits have no cash value, cannot be bought, and cannot be withdrawn.') + (S.halted ? ' <b>Trading is paused.</b>' : '') + (S.suspended ? ' <b>Your trading is suspended.</b>' : '') + '</div>' +
+      '<div class="pd-bal">Available ' + (real() ? 'balance' : test() ? 'simulated balance' : 'practice credits') + '<b>' + usd(S.available) + '</b>of ' + usd(S.balance) + ' balance</div></div>' +
+      '<div class="pd-warn">' + (real() ? (S.open ? '<b>Real money.</b> You can lose everything you put in.' : '<b>Not open.</b> Real-money trading has not been switched on.') : test() ? '<b>Test mode.</b> All money is simulated. Nothing is charged or paid.' : 'Practice market. Credits have no cash value, cannot be bought, and cannot be withdrawn.') + (S.halted ? ' <b>Trading is paused.</b>' : '') + (S.suspended ? ' <b>Your trading is suspended.</b>' : '') + '</div>' +
       '<div class="pd-row"><button type="button" class="pd-pill' + (view ? '' : ' on') + '" data-go="">Markets</button><button type="button" class="pd-pill' + (view === 'portfolio' ? ' on' : '') + '" data-go="portfolio">My portfolio</button>' +
       (test() && !S.admin ? pill('account', 'Account and funds') : '') +
       (S.admin ? pill('admin', 'Run markets') + (test() ? pill('compliance', 'Compliance') : '') : '') + '</div>' + body + '</div>';
@@ -167,18 +169,18 @@
   function showAccount() {
     var k = S.kyc, identity = k.status === 'approved' ? '<div class="nx-hint">Verified.</div>' : k.status === 'pending' ? '<div class="nx-hint">' + esc(k.reason) + '.</div>' :
       (k.reason ? '<div class="nx-hint" style="color:var(--red)">' + esc(k.reason) + '.</div>' : '') +
-      '<div class="nx-hint">Simulated check: use made-up details. Open states: ' + esc(S.states.join(', ') || 'none yet') + '.</div>' +
+      '<div class="nx-hint">' + (real() ? 'Your details go to our identity provider.' : 'Simulated check: use made-up details.') + ' Open states: ' + esc(S.states.join(', ') || 'none yet') + '.</div>' +
       input('pdName', 'Full legal name') + input('pdDob', 'Date of birth', 'type="date"') + input('pdAddr', 'Home address') + input('pdState', 'State (two letters)', 'maxlength="2"') + btn('pdVerify', 'Verify identity');
     shell('<div class="pd-two"><div>' + panel('1. Identity', identity) +
-      panel('2. Risk disclosures (draft)', '<ul class="pd-text" style="white-space:normal;padding-left:18px">' + S.disclosures.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' + (S.accepted ? '<div class="nx-hint">Accepted.</div>' : btn('pdAccept', 'I have read and accept'))) + '</div><div>' +
+      panel(real() ? '2. Risk disclosures' : '2. Risk disclosures (draft)', '<ul class="pd-text" style="white-space:normal;padding-left:18px">' + S.disclosures.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' + (S.accepted ? '<div class="nx-hint">Accepted.</div>' : btn('pdAccept', 'I have read and accept'))) + '</div><div>' +
       panel('3. Funds', '<div class="nx-hint">Daily deposit limit: ' + usd(Math.min(S.platformLimit, S.ownLimit === null ? S.platformLimit : S.ownLimit)) + '</div>' +
-        input('pdAmount', 'Amount in dollars', 'type="number" min="1" step="0.01"') + btn('pdDeposit', 'Deposit (simulated)') + ' ' + btn('pdWithdraw', 'Request withdrawal', 'btn-ghost')) +
+        input('pdAmount', 'Amount in dollars', 'type="number" min="1" step="0.01"') + btn('pdDeposit', real() ? 'Deposit' : 'Deposit (simulated)') + ' ' + btn('pdWithdraw', 'Request withdrawal', 'btn-ghost')) +
       panel('Protect yourself', (S.excludedUntil && Date.parse(S.excludedUntil) > Date.now() ? '<div class="nx-hint">Excluded until ' + esc(day(S.excludedUntil)) + '</div>' : '') +
         input('pdLimit', 'Lower my daily deposit limit (dollars)', 'type="number" min="1"') + btn('pdSetLimit', 'Set limit', 'btn-ghost') +
         '<div class="field-row single"><div><label class="field-label" for="pdDays">Stop myself trading for</label><select class="field-select field-input" id="pdDays"><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option><option value="180">6 months</option><option value="365">1 year</option></select></div></div>' + btn('pdExclude', 'Exclude me', 'btn-ghost')) + '</div></div>');
-    if ($('pdVerify')) $('pdVerify').onclick = function () { post('/identity', { name: $('pdName').value, dob: $('pdDob').value, address: $('pdAddr').value, state: $('pdState').value }, 'Details checked'); };
-    if ($('pdAccept')) $('pdAccept').onclick = function () { post('/disclosures', {}, 'Accepted'); };
-    $('pdDeposit').onclick = function () { post('/deposits', { amount: money($('pdAmount').value) }, 'Simulated deposit added'); };
+    if ($('pdVerify')) $('pdVerify').onclick = function () { post('/identity', { name: $('pdName').value, dob: $('pdDob').value, address: $('pdAddr').value, state: $('pdState').value }, 'Details sent').then(function (r) { if (r) external(r.url); }); };
+    if ($('pdAccept')) $('pdAccept').onclick = function () { post('/disclosures', { version: S.version }, 'Accepted'); };
+    $('pdDeposit').onclick = function () { post('/deposits', { amount: money($('pdAmount').value) }, real() ? 'Payment started. Your balance updates when it is confirmed.' : 'Simulated deposit added').then(function (r) { if (r) external(r.url); }); };
     $('pdWithdraw').onclick = function () { post('/withdrawals', { amount: money($('pdAmount').value) }, 'Withdrawal requested'); };
     $('pdSetLimit').onclick = function () { post('/protection', { ownLimit: money($('pdLimit').value) }, 'Limit set'); };
     $('pdExclude').onclick = function () { if (window.confirm('This cannot be undone before the time is up. Continue?')) post('/protection', { excludeDays: Number($('pdDays').value) }, 'You are excluded'); };
@@ -190,7 +192,14 @@
     var item = function (text, actions) { return '<div class="nx-proposal"><p>' + text + '</p>' + actions + '</div>'; };
     var none = '<div class="nx-hint">Nothing waiting.</div>';
     var both = function (path, extra) { return act(path, Object.assign({ approve: true }, extra), 'Approve') + act(path, { approve: false }, 'Reject'); };
-    shell('<div class="pd-two"><div>' +
+    var go = '';
+    if (c.go) {
+      go = panel('Real money: ' + (c.go.armed ? 'OPEN' : 'locked'), (c.go.missing.length ? '<div class="nx-hint">Still missing:</div><ul class="pd-text" style="white-space:normal;padding-left:18px">' + c.go.missing.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' :
+        '<div class="nx-hint">All settings are in place. The app cannot check your approvals; confirm them yourselves.</div>') +
+        (c.go.armed ? act('/admin/arm', { on: false }, 'Switch real money off') : c.go.missing.length ? '' : c.go.proposedByMe ? '<div class="nx-hint">Waiting for a second administrator.</div>' + act('/admin/arm', { on: false }, 'Withdraw request') : act('/admin/arm', { on: true }, c.go.proposed ? 'Confirm and open real money' : 'Request to open real money')) +
+        (c.go.providerHolds === null ? '' : '<div class="nx-hint">Provider reports holding ' + usd(c.go.providerHolds) + (c.go.providerHolds === r.bank ? ', which matches.' : ', which does NOT match our records (' + usd(r.bank) + ').') + '</div>'));
+    }
+    shell(go + '<div class="pd-two"><div>' +
       panel('Markets awaiting a second approval', c.markets.map(function (m) {
         return item('<b>' + esc(m.title) + '</b><br>' + esc(m.rules) + '<br>Source: ' + esc(m.source) + '<br>Closes ' + esc(day(m.closesAt)) + (m.mine ? '<br><i>You proposed this. Another administrator approves.</i>' : '<br><label class="nx-check"><input type="checkbox" class="pd-attest"/> The outcome is public, no one person can control it, and it is not about war, terrorism, assassination, gaming or unlawful activity.</label>'),
           m.mine ? act('/admin/proposals/' + m.id, { approve: false }, 'Withdraw') : both('/admin/proposals/' + m.id, { attest: true }));
@@ -198,10 +207,10 @@
       panel('Results awaiting a second confirmation', c.settlements.map(function (m) {
         return item('<b>' + esc(m.title) + '</b><br>Proposed: ' + esc(m.outcome.toUpperCase()) + '<br>' + esc(m.evidence), m.mine ? '<i class="nx-hint">Another administrator confirms.</i>' : act('/admin/markets/' + m.id + '/settle', { outcome: m.outcome, evidence: m.evidence }, 'Confirm and pay out'));
       }).join('') || none) +
-      panel('Identity reviews', c.identity.map(function (u) { return item(esc(u.email + ' \u00b7 ' + u.state), both('/admin/identity/' + encodeURIComponent(u.uid))); }).join('') || none) +
-      panel('Withdrawals', c.withdrawals.map(function (w) { return item(esc(w.email) + ' \u00b7 ' + usd(w.amount), both('/admin/withdrawals/' + w.id)); }).join('') || none) + '</div><div>' +
+      panel('Identity reviews', c.identity.map(function (u) { return item(esc(u.email + ' \u00b7 ' + u.state), real() ? act('/admin/identity/' + encodeURIComponent(u.uid), { approve: false }, 'Reject') : both('/admin/identity/' + encodeURIComponent(u.uid))); }).join('') || none) +
+      panel('Withdrawals', c.withdrawals.map(function (w) { return item(esc(w.email) + ' \u00b7 ' + usd(w.amount) + (w.status === 'sending' ? ' \u00b7 sending' : ''), w.status === 'sending' ? act('/admin/withdrawals/' + w.id, { approve: true }, 'Retry payout') : both('/admin/withdrawals/' + w.id)); }).join('') || none) + '</div><div>' +
       panel('Funds reconciliation', '<div class="nx-hint" style="color:' + (r.ok ? 'var(--green)' : 'var(--red)') + '"><b>' + (r.ok ? 'Balanced' : 'DOES NOT BALANCE') + '</b></div>' +
-        table(['', 'Simulated'], [['Money held', usd(r.bank)], ['Customer balances', usd(r.balances)], ['Collateral in open contracts', usd(r.collateral)], ['Withdrawals waiting', usd(r.pending)], ['Difference', usd(r.difference)]], '')) +
+        table(['', real() ? 'Amount' : 'Simulated'], [['Money held', usd(r.bank)], ['Customer balances', usd(r.balances)], ['Collateral in open contracts', usd(r.collateral)], ['Withdrawals waiting', usd(r.pending)], ['Difference', usd(r.difference)]], '')) +
       panel('Surveillance alerts', c.alerts.map(function (a, i) {
         return item('<b>' + esc(a.type) + '</b><br>' + esc(a.detail) + (a.review ? '<br><i>Reviewed: ' + esc(a.review.note) + '</i>' : ''), a.review ? '' : '<input class="field-input" id="pdNote' + i + '" placeholder="What you checked and decided"/> <button type="button" class="pd-pill" data-review="' + i + '">Save review</button>');
       }).join('') || '<div class="nx-hint">No alerts.</div>') +
