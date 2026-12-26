@@ -126,6 +126,7 @@ git push -u origin main
 | `NEXGEN_API_KEY` | Your NexGen API key |
 | `NEXGEN_BASE_URL` | NexGen API base URL |
 | `NEXGEN_MODEL` | Optional, default `nexgen-flash-v1` |
+| `BRAVE_API_KEY` | Optional. Enables live web search context for the Trading Agent |
 | `ENCRYPTION_KEY` | 64-char hex string (`openssl rand -hex 32`) |
 | `GOOGLE_CLIENT_ID` | From Google Cloud Console |
 | `GOOGLE_CLIENT_SECRET` | From Google Cloud Console |

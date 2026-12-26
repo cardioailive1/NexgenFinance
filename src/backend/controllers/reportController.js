@@ -5,6 +5,7 @@ const config          = require('../config');
 const logger          = require('../utils/logger');
 const auditService    = require('../services/auditService');
 const nexgenService   = require('../services/nexgenService');
+const searchService   = require('../services/searchService');
 const { encrypt, decrypt, hash } = require('../services/encryptionService');
 
 const MODULES = ['STATEMENTS', 'ACCOUNTING', 'AUDIT', 'MARKET', 'TRADING'];
@@ -60,7 +61,9 @@ async function generate(req, res) {
   let report;
   try {
     // Call NexGen API
-    const { text, tokenCount, model } = await nexgenService.generateReport({ module: mod, prompt });
+    const marketContext = await searchService.getMarketContext({ module: mod, inputData });
+    const fullPrompt = marketContext ? `${prompt}\n\n${marketContext}` : prompt;
+    const { text, tokenCount, model } = await nexgenService.generateReport({ module: mod, prompt: fullPrompt });
 
     // Encrypt and store (GDPR Article 32 — security of processing)
     const inputEnc  = encrypt(JSON.stringify(inputData || {}));
