@@ -64,7 +64,7 @@ exports.status = handle(async (req, ctx) => {
   const regulated = store.regulated();
   const closed = live.live() && !live.open(s);
   return {
-    visible: true, mode: config.predict.mode, admin: ctx.admin, halted: s.halted, balance: f.balance, available: f.available, suspended: f.suspended, categories: CATEGORIES, limits: engine.LIMITS,
+    visible: true, mode: config.predict.mode, admin: ctx.admin, halted: s.halted, balance: f.balance, available: f.available, suspended: f.suspended, categories: CATEGORIES, limits: engine.LIMITS, feeBps: config.predict.feeBps,
     ...(regulated && {
       open: !closed,
       blocked: ctx.admin ? null : closed ? 'Real-money trading is not open' : rules.blocked(f.account, config.predict.allowedStates, Date.now(), version()),
@@ -122,11 +122,16 @@ exports.order = handle(async (req, ctx) => {
     const why = store.regulated() && rules.blocked(accounts[uid], config.predict.allowedStates, Date.now(), version());
     if (why) stop(why);
     const before = new Map(Object.values(accounts).map((a) => [a.uid, JSON.stringify(a)]));
-    const r = engine.placeOrder({ markets, market, accounts, uid, side, price, qty, id: uuidv4(), now: Date.now() });
+    const r = engine.placeOrder({ markets, market, accounts, uid, side, price, qty, id: uuidv4(), now: Date.now(), feeBps: config.predict.feeBps });
     await store.saveMarket(db, market, uid);
     for (const a of Object.values(accounts)) if (a.uid === uid || JSON.stringify(a) !== before.get(a.uid)) await store.saveAccount(db, a, uid);
     const { fills, ...out } = r;
-    await store.record(db, 'order', { uid, market: marketId, orderId: out.id, side, price, qty, filled: out.filled, resting: out.resting, cancelled: out.cancelled });
+    if (out.fee) {
+      const t = await store.totals(db);
+      t.fees += out.fee;
+      await store.saveTotals(db, t, uid);
+    }
+    await store.record(db, 'order', { uid, market: marketId, orderId: out.id, side, price, qty, filled: out.filled, resting: out.resting, cancelled: out.cancelled, fee: out.fee });
     for (const f of fills) await store.record(db, 'trade', { market: marketId, ...f });
     return out;
   });
