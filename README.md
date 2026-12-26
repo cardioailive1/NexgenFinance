@@ -12,7 +12,7 @@ Financial Statements · Accounting · Audit · Market Analysis · Trading Agent
 | Runtime | Node.js 20 |
 | Framework | Express 4 |
 | ORM | Prisma 5 + PostgreSQL |
-| AI | Anthropic Claude (claude-sonnet-4-6) |
+| AI | NexGen API (Corverxis) |
 | Auth | OAuth2 (Google / GitHub / Microsoft) + JWT |
 | Frontend | Vanilla JS SPA served as static files |
 | Deployment | Render.com |
@@ -29,7 +29,7 @@ nexgen-finance/
 │   │   ├── controllers/     # Auth, Reports, Privacy
 │   │   ├── middleware/      # Auth, Security, Rate limiting
 │   │   ├── routes/          # Express routers
-│   │   ├── services/        # Anthropic, Encryption, Audit
+│   │   ├── services/        # NexGen, Encryption, Audit
 │   │   ├── utils/           # Logger
 │   │   └── server.js        # Entry point
 │   └── frontend/
@@ -51,7 +51,7 @@ nexgen-finance/
 ### Prerequisites
 - Node.js 20+
 - PostgreSQL 15+ (or Docker)
-- Anthropic API key
+- NexGen API key and base URL
 - OAuth2 app credentials (at least one provider)
 
 ### 1. Clone & install
@@ -123,7 +123,9 @@ git push -u origin main
 
 | Variable | Value |
 |---|---|
-| `ANTHROPIC_API_KEY` | Your Anthropic key |
+| `NEXGEN_API_KEY` | Your NexGen API key |
+| `NEXGEN_BASE_URL` | NexGen API base URL |
+| `NEXGEN_MODEL` | Optional, default `nexgen-flash-v1` |
 | `ENCRYPTION_KEY` | 64-char hex string (`openssl rand -hex 32`) |
 | `GOOGLE_CLIENT_ID` | From Google Cloud Console |
 | `GOOGLE_CLIENT_SECRET` | From Google Cloud Console |

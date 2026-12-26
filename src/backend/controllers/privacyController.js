@@ -243,7 +243,7 @@ async function policyMeta(req, res) {
       auditLogs:          '7 years (SOC2 Type II)',
       sessionLogs:        '90 days',
     },
-    subprocessors:    ['Anthropic (AI processing)', 'Render.com (hosting)', 'Neon/PostgreSQL (database)'],
+    subprocessors:    ['NexGen API / Corverxis (AI processing)', 'Render.com (hosting)', 'Neon/PostgreSQL (database)'],
     rightsExercise:   `${config.frontend.url}/privacy`,
     contactEmail:     config.compliance.dpoEmail,
   });

@@ -4,7 +4,7 @@ const prisma          = require('../config/prisma');
 const config          = require('../config');
 const logger          = require('../utils/logger');
 const auditService    = require('../services/auditService');
-const anthropicService = require('../services/anthropicService');
+const nexgenService   = require('../services/nexgenService');
 const { encrypt, decrypt, hash } = require('../services/encryptionService');
 
 const MODULES = ['STATEMENTS', 'ACCOUNTING', 'AUDIT', 'MARKET', 'TRADING'];
@@ -59,8 +59,8 @@ async function generate(req, res) {
 
   let report;
   try {
-    // Call Anthropic
-    const { text, tokenCount, model } = await anthropicService.generateReport({ module: mod, prompt });
+    // Call NexGen API
+    const { text, tokenCount, model } = await nexgenService.generateReport({ module: mod, prompt });
 
     // Encrypt and store (GDPR Article 32 — security of processing)
     const inputEnc  = encrypt(JSON.stringify(inputData || {}));
