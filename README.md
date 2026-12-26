@@ -231,3 +231,6 @@ Update each OAuth app's allowed callback URLs to your live Render URL.
 ## License
 
 Copyright © 2025 Corverxis Technologies Ltd. All rights reserved.
+
+## Agent builds
+See [docs/AGENTS.md](docs/AGENTS.md).

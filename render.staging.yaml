@@ -1,0 +1,26 @@
+# Staging copy of the web service. Create it in Render as a separate Blueprint
+# pointing at this file. It deploys the `staging` branch.
+# Use a staging database: never point DATABASE_URL at production.
+services:
+  - type: web
+    name: nexgen-finance-staging
+    runtime: node
+    region: oregon
+    plan: free
+    branch: staging
+    buildCommand: npm install && npx prisma generate && npx prisma db push && npm run test:agents && npm run prisma:seed
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - { key: NODE_ENV, value: production }
+      - { key: DATABASE_URL, sync: false }
+      - { key: JWT_ACCESS_SECRET, generateValue: true }
+      - { key: JWT_REFRESH_SECRET, generateValue: true }
+      - { key: ENCRYPTION_KEY, sync: false }
+      - { key: NEXGEN_API_KEY, sync: false }
+      - { key: NEXGEN_BASE_URL, sync: false }
+      - { key: BRAVE_API_KEY, sync: false }
+      - { key: GOOGLE_CLIENT_ID, sync: false }
+      - { key: GOOGLE_CLIENT_SECRET, sync: false }
+      - { key: GOOGLE_CALLBACK_URL, value: "https://nexgen-finance-staging.onrender.com/api/auth/google/callback" }
+      - { key: FRONTEND_URL, value: "https://nexgen-finance-staging.onrender.com" }

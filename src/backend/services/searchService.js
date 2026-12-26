@@ -34,8 +34,9 @@ async function brave(url, q, count, signal) {
   return (data.news?.results || data.results || data.web?.results || []);
 }
 
-async function getMarketContext({ module: mod, inputData }) {
-  if (mod !== 'TRADING' || !config.brave.apiKey) return '';
+async function getMarketContext({ module: mod, inputData, includeMarket = false }) {
+  const searchable = mod === 'TRADING' || (includeMarket && mod === 'MARKET');
+  if (!searchable || !config.brave.apiKey) return '';
   const subject = subjectFrom(inputData);
   if (!subject) return '';
 

@@ -62,19 +62,24 @@ function stripThinking(text) {
  */
 async function generateReport({ module: mod, prompt }) {
   const isTrading = mod === 'TRADING';
+  return chat({ system: isTrading ? TRADING_SYSTEM : FINANCE_SYSTEM, prompt, temperature: isTrading ? 0.3 : 0.2, label: mod });
+}
+
+/** One chat completion. Used by report generation and by each agent. */
+async function chat({ system, prompt, temperature = 0.2, maxTokens, label = 'chat', signal }) {
   const url = endpoint();
 
   const body = {
     model:       config.nexgen.model,
-    max_tokens:  config.nexgen.maxTokens,
-    temperature: isTrading ? 0.3 : 0.2,
+    max_tokens:  Math.min(maxTokens || config.nexgen.maxTokens, config.nexgen.maxTokens),
+    temperature,
     messages: [
-      { role: 'system', content: isTrading ? TRADING_SYSTEM : FINANCE_SYSTEM },
+      { role: 'system', content: system },
       { role: 'user',   content: prompt },
     ],
   };
 
-  logger.info('NexGen request', { module: mod, model: body.model, url });
+  logger.info('NexGen request', { label, model: body.model, url });
 
   const ctrl  = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), config.nexgen.timeoutMs);
@@ -89,7 +94,7 @@ async function generateReport({ module: mod, prompt }) {
         'x-api-key':     config.nexgen.apiKey,
       },
       body:   JSON.stringify(body),
-      signal: ctrl.signal,
+      signal: signal ? AbortSignal.any([ctrl.signal, signal]) : ctrl.signal,
     });
   } catch (err) {
     if (err.name === 'AbortError') throw new Error(`NexGen API timed out after ${config.nexgen.timeoutMs / 1000}s`);
@@ -124,4 +129,4 @@ async function generateReport({ module: mod, prompt }) {
   return { text, tokenCount, model: (data && data.model) || body.model };
 }
 
-module.exports = { generateReport };
+module.exports = { generateReport, chat };

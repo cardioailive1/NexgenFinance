@@ -230,6 +230,17 @@ a{color:inherit}
 .nx-chip small{color:var(--muted)}
 .nx-chip button{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;line-height:1}
 .nx-hint{margin-top:8px}
+#trialCountNav,#userPill,.topbar .nav-btn{white-space:nowrap;flex-shrink:0}
+.nx-pipe{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:10px;margin:0 0 20px}
+.nx-step{display:flex;gap:10px;padding:12px;border-radius:12px;border:1px solid var(--b);background:var(--panel)}
+.nx-step i{width:9px;height:9px;border-radius:50%;margin-top:4px;background:var(--b2);flex-shrink:0}
+.nx-step b{display:block;font-size:12.5px;color:var(--strong)}
+.nx-step span{font-size:11px;color:var(--muted)}
+.nx-step.running{border-color:var(--accent)}.nx-step.running i{background:var(--accent);animation:nxPulse 1s infinite}
+.nx-step.done i{background:var(--green)}.nx-step.failed{border-color:var(--red)}.nx-step.failed i{background:var(--red)}
+@keyframes nxPulse{50%{opacity:.25}}
+.nx-inc{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:0 0 18px;font-size:13px;color:var(--dim)}
+.nx-inc li::before{content:'\2713';color:var(--accent);margin-right:9px;font-weight:700}
 </style>
 </head>
 <body>
@@ -1759,5 +1770,6 @@ function openPrivacy(){ document.getElementById('nfPolicyModal').style.display='
 function closePrivacy(){ document.getElementById('nfPolicyModal').style.display='none'; document.body.style.overflow=''; }
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') closePrivacy(); });
 </script>
-<script src="/documents.js?v=1"></script>
+<script src="/documents.js?v=2"></script>
+<script src="/agents.js?v=1"></script>
 </body></html>
