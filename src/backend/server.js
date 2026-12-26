@@ -92,6 +92,8 @@ app.use(express.static(frontendPath, {
   maxAge:  config.isProd() ? '1d' : 0,
   etag:    true,
   setHeaders(res, filePath) {
+    // The Home tab frames this one page. Everything else stays unframeable (DENY).
+    if (filePath === path.join(frontendPath, 'product.html')) res.setHeader('X-Frame-Options', 'SAMEORIGIN');
     if (filePath.endsWith('.html')) {
       res.setHeader('Cache-Control', 'no-store'); // Never cache HTML
     }
