@@ -215,6 +215,21 @@ a{color:inherit}
   .topbar .brand-sub,#mfaNavBtn{display:none!important}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.output-header{flex-wrap:wrap}
+.nx-exp{padding:6px 12px;font-size:11px;border-radius:8px}
+.nx-attach{margin:4px 0 18px}
+.nx-drop{display:flex;flex-direction:column;align-items:center;gap:4px;padding:20px;border:1.5px dashed var(--b2);border-radius:14px;background:var(--panel);cursor:pointer;text-align:center;transition:all .18s;position:relative}
+.nx-drop:hover,.nx-drop.over,.nx-drop:focus-within{border-color:var(--accent);background:var(--a2)}
+.nx-drop input{position:absolute;opacity:0;width:1px;height:1px}
+.nx-drop b{font-size:13px;color:var(--strong)}
+.nx-drop span,.nx-hint{font-size:11.5px;color:var(--muted)}
+.nx-files{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.nx-files:empty{display:none}
+.nx-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;border:1px solid var(--b2);background:var(--a2);font-size:12px;color:var(--text);max-width:100%;word-break:break-all}
+.nx-chip.warn{border-color:var(--amber)}
+.nx-chip small{color:var(--muted)}
+.nx-chip button{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;line-height:1}
+.nx-hint{margin-top:8px}
 </style>
 </head>
 <body>
@@ -1241,6 +1256,7 @@ function renderForm(type){
 
 function clearForm(){
   document.querySelectorAll('.field-input, .field-textarea').forEach(function(el){ el.value=''; });
+  if(window.nxDocs) nxDocs.clear();
 }
 
 function collectFormData(type){
@@ -1276,7 +1292,9 @@ function generateReport(type){
   var data = collectFormData(type);
 
   // Validate required fields
-  var missing = report.fields.filter(function(f){
+  if(window.nxDocs && nxDocs.busy()){ toast('Still reading your files, one moment'); return; }
+  var attached = window.nxDocs ? nxDocs.count() : 0;
+  var missing = attached ? [] : report.fields.filter(function(f){
     return f.type !== 'textarea' && !data[f.id];
   });
   if(missing.length){
@@ -1288,7 +1306,14 @@ function generateReport(type){
   var btn = document.getElementById('genBtn');
   if(btn){ btn.disabled = true; btn.textContent = '\u23F3 Generating\u2026'; }
 
-  var prompt = report.promptFn(data);
+  var promptData = data;
+  if(attached){
+    promptData = {};
+    report.fields.forEach(function(f){
+      promptData[f.id] = data[f.id] || (f.type === 'textarea' ? '' : '(take from the attached documents)');
+    });
+  }
+  var prompt = report.promptFn(promptData);
   _lastReportTitle = (data.company || data.target || data.sector || report.title);
 
   var isTrading = (_module === 'trading');
@@ -1301,7 +1326,7 @@ function generateReport(type){
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ module: _module.toUpperCase(), reportType: type, prompt: prompt, inputData: data })
+    body: JSON.stringify({ module: _module.toUpperCase(), reportType: type, prompt: prompt, inputData: data, documents: window.nxDocs ? nxDocs.payload() : [] })
   })
   .then(function(r){
     if(r.status === 401){
@@ -1365,8 +1390,12 @@ function renderReportOutput(text, isTrading){
     + '<div class="output-header" style="'+headerBg+'">'
     + '  <div class="output-header-title">'+headerTitle+'</div>'
     + '  <div style="display:flex;gap:6px">'
-    + '    <button class="btn btn-ghost" style="padding:6px 12px;font-size:9px" onclick="exportPDF()">&#x1F4E5; PDF</button>'
-    + '    <button class="btn btn-ghost" style="padding:6px 12px;font-size:9px" onclick="copyReport()">&#x1F4CB; Copy</button>'
+    + '    <button class="btn btn-ghost nx-exp" onclick="nxExport(\'pdf\')">PDF</button>'
+    + '    <button class="btn btn-ghost nx-exp" onclick="nxExport(\'xlsx\')">Excel</button>'
+    + '    <button class="btn btn-ghost nx-exp" onclick="nxExport(\'gsheets\')">Google Sheets</button>'
+    + '    <button class="btn btn-ghost nx-exp" onclick="nxExport(\'docx\')">Word</button>'
+    + '    <button class="btn btn-ghost nx-exp" onclick="nxExport(\'pptx\')">PowerPoint</button>'
+    + '    <button class="btn btn-ghost nx-exp" onclick="copyReport()">Copy</button>'
     + '  </div>'
     + '</div>'
     + '<div class="output-body" id="outputBody">' + mdRender(mainText) + '</div>'
@@ -1390,38 +1419,6 @@ function renderReportOutput(text, isTrading){
 
 function copyReport(){
   navigator.clipboard.writeText(_lastReportText).then(function(){ toast('\u2713 Copied to clipboard'); });
-}
-
-function exportPDF(){
-  try{
-    var jsPDFCtor = window.jspdf ? window.jspdf.jsPDF : window.jsPDF;
-    var doc = new jsPDFCtor({ unit:'pt', format:'a4' });
-    var W = doc.internal.pageSize.getWidth();
-    var margin = 48;
-    var y = 60;
-
-    doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(2,24,48);
-    doc.text(_lastReportTitle || 'Financial Report', margin, y); y += 22;
-    doc.setDrawColor(0,212,255); doc.setLineWidth(1.5); doc.line(margin, y, W-margin, y); y += 24;
-
-    doc.setFont('helvetica','normal'); doc.setFontSize(10); doc.setTextColor(20,30,40);
-    var clean = _lastReportText.replace(/##XAI##[\s\S]*?##XAI##/,'').replace(/[#*`]/g,'');
-    var lines = doc.splitTextToSize(clean, W - margin*2);
-    lines.forEach(function(line){
-      if(y > 780){ doc.addPage(); y = 60; }
-      doc.text(line, margin, y);
-      y += 14;
-    });
-
-    doc.setFontSize(8); doc.setTextColor(150,150,150);
-    doc.text('NexGen Finance \u00b7 Corverxis Technologies \u00b7 ' + new Date().toLocaleDateString(), margin, 820);
-
-    var fname = (_lastReportTitle||'report').replace(/[^a-zA-Z0-9\s]/g,'').replace(/\s+/g,'-').toLowerCase().slice(0,50)+'.pdf';
-    doc.save(fname);
-    toast('\u2713 ' + fname + ' downloaded');
-  } catch(e){
-    toast('PDF error: ' + e.message);
-  }
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -1762,4 +1759,5 @@ function openPrivacy(){ document.getElementById('nfPolicyModal').style.display='
 function closePrivacy(){ document.getElementById('nfPolicyModal').style.display='none'; document.body.style.overflow=''; }
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') closePrivacy(); });
 </script>
+<script src="/documents.js?v=1"></script>
 </body></html>
