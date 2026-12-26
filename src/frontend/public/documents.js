@@ -127,6 +127,7 @@
     count: function () { return docs.length; },
     busy: function () { return reading > 0; },
     clear: function () { generation++; docs = []; reading = 0; paint(); },
+    mount: mount,
     payload: function () { return docs.map(function (d) { return { name: d.name, text: d.text }; }); }
   };
   var originalRender = window.renderForm;

@@ -270,4 +270,23 @@ async function remove(req, res) {
   }
 }
 
-module.exports = { generate, generateValidation, list, getOne, remove };
+// Shared by the agent teams: same encryption, hashing and retention as reports.
+async function saveReport({ userId, module: mod, reportType, title, inputData, text, tokenCount, model }) {
+  return prisma.$transaction(async (tx) => {
+    const r = await tx.report.create({
+      data: {
+        userId, module: mod, reportType, title,
+        inputDataEnc: encrypt(JSON.stringify(inputData || {})),
+        outputEnc:    encrypt(text),
+        contentHash:  hash(text),
+        tokenCount,
+        modelUsed:    model,
+        retainUntil:  retainUntil(),
+      },
+    });
+    await tx.user.update({ where: { id: userId }, data: { reportsTotal: { increment: 1 } } });
+    return r;
+  });
+}
+
+module.exports = { saveReport, MAX_DOC_CHARS, generate, generateValidation, list, getOne, remove };

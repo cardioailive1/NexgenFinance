@@ -13,6 +13,8 @@
     "prisma:seed": "node prisma/seed.js",
     "lint": "eslint src/**/*.js",
     "test": "jest --runInBand",
+    "test:agents": "node --test tests/agents/agents.spec.js",
+    "eval:agents": "node scripts/eval-agents.js",
     "test:coverage": "jest --coverage"
   },
   "engines": {
