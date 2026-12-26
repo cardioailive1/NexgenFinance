@@ -41,6 +41,24 @@
     ['https://www.corverxis.com', 'Corverxis Technologies', 'www.corverxis.com']
   ];
 
+  // Rotating hexagon with the four agent steps around it, numbered clockwise.
+  var STEP_AGENTS = [['Research Agent', 'left:0;top:12%'], ['Analysis Agent', 'right:0;top:28%'], ['Action Agent', 'right:2%;bottom:12%'], ['Quality Agent', 'left:0;bottom:26%']];
+  function orb() {
+    var pts = [[200, 28], [349, 114], [349, 286], [200, 372], [51, 286], [51, 114]];
+    return '<div class="hm-orb"><div class="hm-float"><svg viewBox="0 0 400 400" aria-hidden="true">' +
+      '<defs><radialGradient id="hmGlow"><stop offset="0" stop-color="#04D1FE" stop-opacity=".35"/><stop offset="1" stop-color="#04D1FE" stop-opacity="0"/></radialGradient></defs>' +
+      '<circle cx="200" cy="200" r="190" fill="url(#hmGlow)"/><g class="hm-spin" fill="none" stroke-linejoin="round">' +
+      '<polygon points="200,28 349,114 349,286 200,372 51,286 51,114" stroke="#04D1FE" stroke-width="3.5" fill="rgba(4,209,254,.05)"/>' +
+      '<polygon points="200,92 294,146 294,254 200,308 106,254 106,146" stroke="#068FAF" stroke-width="2.5" fill="rgba(4,209,254,.06)"/>' +
+      '<path d="M200 28V92M349 114L294 146M349 286L294 254M200 372V308M51 286L106 254M51 114L106 146" stroke="#598DA3" stroke-width="1.3" opacity=".8"/>' +
+      pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="#04D1FE"/>'; }).join('') + '</g>' +
+      '<polygon points="200,150 248,177 248,223 200,250 152,223 152,177" fill="none" stroke="#598DA3" stroke-width="2.5"/>' +
+      '<circle cx="200" cy="200" r="34" fill="#04D1FE"/><circle cx="200" cy="200" r="14" fill="#021830"/></svg></div>' +
+      STEP_AGENTS.map(function (a, i) {
+        return '<button type="button" class="hm-node" style="' + a[1] + ';animation-delay:' + (i * 2) + 's" data-tab="tabAgents"><i>' + (i + 1) + '</i>' + a[0] + '</button>';
+      }).join('') + '</div>';
+  }
+
   var style = document.createElement('style');
   style.textContent = [
     '#nxHome{display:none;flex:1;min-width:0;min-height:0;overflow-y:auto;background:radial-gradient(900px 420px at 85% -80px,var(--a2),transparent 70%),linear-gradient(var(--grid) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/44px 44px,var(--bg)}',
@@ -56,14 +74,20 @@
     '.hm-btn{padding:13px 22px;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;border:1px solid var(--b2);background:var(--surface);color:var(--strong);transition:transform .15s,box-shadow .2s,border-color .2s}',
     '.hm-btn:hover{transform:translateY(-2px);border-color:var(--accent)}',
     '.hm-btn.p{background:var(--grad);border-color:transparent;color:#021830;box-shadow:var(--glow)}',
-    '.hm-flow,.hm-card,.hm-step{background:var(--surface);border:1px solid var(--b);border-radius:18px;box-shadow:var(--shadow)}',
-    '.hm-flow{padding:22px}.hm-flow h3{font-size:14px;margin-bottom:14px}',
+    '.hm-card,.hm-step{background:var(--surface);border:1px solid var(--b);border-radius:18px;box-shadow:var(--shadow)}',
     '.hm-agent{display:flex;gap:14px;align-items:center;width:100%;text-align:left;font:inherit;padding:12px;margin-bottom:10px;border-radius:14px;border:1px solid var(--b2);background:transparent;cursor:pointer;transition:border-color .2s,transform .15s}',
     '.hm-agent:hover{border-color:var(--accent);transform:translateX(3px)}',
     '.hm-agent i{flex:none;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:var(--grad);color:#021830}.hm-agent i svg{width:21px;height:21px}',
     '.hm-agent b{display:block;color:var(--strong);font-size:14px}.hm-agent span{display:block;font-size:12.5px;line-height:1.45;color:var(--muted)}',
     '.hm-agent u{margin-left:auto;text-decoration:none;color:var(--accent);font-weight:800}',
-    '.hm-pipe{font-size:12px;color:var(--muted);margin-top:4px}',
+    '.hm-three{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px}.hm-three .hm-agent{margin:0;background:var(--surface);box-shadow:var(--shadow)}',
+    '.hm-orb{position:relative;width:100%;max-width:440px;aspect-ratio:1;margin:0 auto}.hm-orb svg{width:100%;height:100%;overflow:visible}',
+    '.hm-float{width:100%;height:100%;animation:hmFloat 7s ease-in-out infinite}@keyframes hmFloat{50%{transform:translateY(-12px)}}',
+    '.hm-spin{transform-origin:200px 200px;animation:hmSpin 24s linear infinite}@keyframes hmSpin{to{transform:rotate(360deg)}}',
+    '.hm-node{position:absolute;display:flex;gap:8px;align-items:center;padding:8px 13px 8px 8px;border-radius:12px;font:inherit;font-size:12.5px;font-weight:700;color:var(--strong);background:var(--surface);border:1px solid var(--b2);box-shadow:var(--shadow);cursor:pointer;white-space:nowrap;animation:hmTurn 8s ease-in-out infinite}',
+    '.hm-node i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:11px;background:var(--grad);color:#021830}',
+    '.hm-node:hover{border-color:var(--accent)}',
+    '@keyframes hmTurn{0%,25%,100%{border-color:var(--b2);transform:none}8%,17%{border-color:var(--accent);transform:scale(1.08);box-shadow:var(--glow)}}',
     '.hm-two,.hm-links{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:22px}',
     '.hm-links{grid-template-columns:repeat(3,1fr)}',
     '.hm-link{display:block;padding:18px 20px;text-decoration:none;background:var(--surface);border:1px solid var(--b);border-radius:16px;box-shadow:var(--shadow);transition:border-color .2s,transform .15s}',
@@ -86,8 +110,9 @@
     '.hm-note{margin-top:40px;padding-top:20px;border-top:1px solid var(--b);font-size:12.5px;line-height:1.6;color:var(--muted)}',
     '@media(max-width:1100px){.hm-steps{grid-template-columns:repeat(2,1fr)}}',
     '@media(max-width:900px){.hm-hero{grid-template-columns:1fr}.hm{padding:32px 16px}}',
+    '@media(max-width:900px){.hm-three{grid-template-columns:1fr}}',
     '@media(max-width:620px){.hm-grid,.hm-steps,.hm-two,.hm-links{grid-template-columns:1fr}}',
-    '@media(prefers-reduced-motion:reduce){.hm *{transition:none!important}}'
+    '@media(prefers-reduced-motion:reduce){.hm *{transition:none!important;animation:none!important}}'
   ].join('');
   document.head.appendChild(style);
 
@@ -123,9 +148,10 @@
       '<p class="hm-sub">Draft statements, accounting schedules, audit papers and market analysis in one place. Attach your documents, let NexGen prepare the work, then review and share it.</p>' +
       '<div class="hm-cta"><button type="button" class="hm-btn p" data-tab="tabStatements" data-report="income">Create a report</button>' +
       '<button type="button" class="hm-btn" data-tab="tabTrading">Open the Trading Agent</button></div></div>' +
-      '<aside class="hm-flow"><h3>Your three AI agents</h3>' + AGENTS.map(function (a) {
+      orb() + '</section>' +
+      '<h2>Your three AI agents</h2><p class="hm-lead">Each one works in four steps: Research, Analysis, Action, then a Quality check.</p><section class="hm-three">' + AGENTS.map(function (a) {
         return '<button type="button" class="hm-agent" data-tab="tabAgents" data-team="' + a[0] + '"><i>' + ICONS[a[1]] + '</i><div><b>' + a[2] + '</b><span>' + a[3] + '</span></div><u>&rarr;</u></button>';
-      }).join('') + '<div class="hm-pipe">Each one works in four steps: Research &rarr; Analysis &rarr; Action &rarr; Quality check.</div></aside></section>' +
+      }).join('') + '</section>' +
       '<h2>Trading</h2><p class="hm-lead">Research the markets, then act on your decisions.</p><section class="hm-two">' + trading + live + '</section>' +
       '<h2>Your finance workspace</h2><p class="hm-lead">Pick a tool, or jump straight to a report.</p><section class="hm-grid">' + cards + '</section>' +
       '<h2>From question to file</h2><section class="hm-steps">' + STEPS.map(function (s, i) {
