@@ -78,9 +78,11 @@ function reconcile({ totals, accounts, markets, withdrawals }) {
   const collateral = markets.reduce((s, m) => s + 100 * Object.values(m.positions).reduce((t, p) => t + Math.max(0, p), 0), 0);
   // A withdrawal being sent is still owed until the provider confirms it.
   const pending = withdrawals.filter((w) => w.status === 'pending' || w.status === 'sending').reduce((s, w) => s + w.amount, 0);
-  const difference = bank - balances - collateral - pending;
+  // Fees are the operator's, but sit in the same bank until they are moved out.
+  const fees = totals.fees || 0;
+  const difference = bank - balances - collateral - pending - fees;
   const unmatched = markets.filter((m) => Object.values(m.positions).reduce((s, p) => s + p, 0) !== 0).map((m) => m.id);
-  return { bank, balances, collateral, pending, difference, unmatched, ok: difference === 0 && unmatched.length === 0 };
+  return { bank, balances, collateral, pending, fees, difference, unmatched, ok: difference === 0 && unmatched.length === 0 };
 }
 
 /** Flags patterns for a person to review. A flag is not a finding. */

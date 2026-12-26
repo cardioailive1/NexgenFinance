@@ -9,6 +9,11 @@ const LIMITS = { maxQty: 1000, maxPosition: 5000, maxOpenOrders: 50 };
 
 class Rejected extends Error {}
 const unitCost = (side, yesPrice) => (side === 'yes' ? yesPrice : 100 - yesPrice);
+/**
+ * Taker fee in cents: rate x contracts x P x (1-P), rounded up once per order. rate = bps / 10000.
+ * fills = [[contracts, price in cents]]. Whole-number arithmetic, so no rounding drift.
+ */
+const takerFee = (fills, bps) => Math.ceil(fills.reduce((s, [qty, price]) => s + bps * qty * price * (100 - price), 0) / 1e6);
 
 /** Cash that resting orders may still need. Contracts that close a position pay for themselves. */
 function requirement(markets, uid) {
@@ -51,7 +56,7 @@ const isOpen = (market, now) => market.status === 'open' && !market.halted && !m
  * Places a limit order. markets = every unsettled market (for the funds check),
  * accounts = { uid: account } covering this user and everyone resting in this market.
  */
-function placeOrder({ markets, market, accounts, uid, side, price, qty, id, now }) {
+function placeOrder({ markets, market, accounts, uid, side, price, qty, id, now, feeBps = 0 }) {
   if (!isOpen(market, now)) throw new Rejected('This market is closed');
   if (side !== 'yes' && side !== 'no') throw new Rejected('Choose Yes or No');
   if (!Number.isInteger(price) || price < 1 || price > 99) throw new Rejected('Price must be a whole number from 1 to 99 cents');
@@ -64,8 +69,13 @@ function placeOrder({ markets, market, accounts, uid, side, price, qty, id, now 
 
   const px = side === 'yes' ? price : 100 - price;
   const order = { id, uid, side, px, qty, at: new Date(now).toISOString() };
+  // Fee room for contracts that open a position and could fill now. Closing contracts pay their own fee.
+  const holding = Math.max(0, -signed * (market.positions[uid] || 0));
+  const opening = Math.max(0, qty - Math.max(0, holding - sameSide));
+  const waiting = market.orders.filter((o) => o.side !== side && (side === 'yes' ? o.px <= px : o.px >= px)).reduce((n, o) => n + o.qty, 0);
+  const feeRoom = takerFee([[Math.min(opening, waiting), Math.min(price, 50)]], feeBps);
   market.orders.push(order);
-  if (available(markets, accounts[uid], uid) < 0) {
+  if (available(markets, accounts[uid], uid) < feeRoom) {
     market.orders.pop();
     throw new Rejected('Not enough practice credits for this order');
   }
@@ -86,11 +96,17 @@ function placeOrder({ markets, market, accounts, uid, side, price, qty, id, now 
     market.trades.unshift({ at: order.at, yesPrice: maker.px, qty: n, taker: side });
     fills.push({ maker: maker.uid, taker: uid, takerSide: side, yesPrice: maker.px, qty: n });
   }
+  // Only the incoming order pays. Orders that were waiting in the book trade free.
+  const fee = takerFee(fills.map((f) => [f.qty, unitCost(side, f.yesPrice)]), feeBps);
+  if (fee) {
+    accounts[uid].balance -= fee;
+    note(accounts[uid], { at: order.at, type: 'fee', market: market.id, title: market.title, paid: fee });
+  }
   market.orders = market.orders.filter((o) => o.qty > 0);
   market.trades.length = Math.min(market.trades.length, 50);
   const resting = stoppedOnOwn ? 0 : order.qty;
   if (resting) market.orders.push(order);
-  return { id, filled, resting, cancelled: stoppedOnOwn ? order.qty : 0, fills };
+  return { id, filled, resting, cancelled: stoppedOnOwn ? order.qty : 0, fee, fills };
 }
 
 function cancelOrder(market, uid, orderId) {
@@ -121,4 +137,4 @@ function book(market) {
   return { yes: levels('yes'), no: levels('no') };
 }
 
-module.exports = { LIMITS, Rejected, placeOrder, cancelOrder, settle, requirement, available, book, isOpen, unitCost };
+module.exports = { LIMITS, Rejected, placeOrder, cancelOrder, settle, requirement, available, book, isOpen, unitCost, takerFee };

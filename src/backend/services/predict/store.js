@@ -46,10 +46,13 @@ const retire = (db, id, kind = 'market') => db.systemConfig.delete({ where: { ke
 const proposed = (db) => list(db, key('proposed'), 100);
 const withdrawals = (db) => list(db, key('wd'));
 const saveWithdrawal = (db, w, by) => write(db, key('wd') + w.id, w, by);
-const totals = async (db) => ({ deposited: 0, withdrawn: 0, ...(await read(db, key('totals'))) });
+const totals = async (db) => ({ deposited: 0, withdrawn: 0, fees: 0, interest: 0, ...(await read(db, key('totals'))) });
 const saveTotals = (db, t, by) => write(db, key('totals'), t, by);
 const reviews = async (db) => (await read(db, key('reviews'))) || {};
 const saveReviews = (db, r, by) => write(db, key('reviews'), r, by);
+const apiClients = (db) => list(db, key('apikey'));
+const apiClient = (db, hash) => read(db, key('apikey') + hash);
+const saveApiClient = (db, c, by) => write(db, key('apikey') + c.hash, c, by);
 const deposits = (db) => list(db, key('dep'));
 const getDeposit = (db, id) => read(db, key('dep') + id);
 const saveDeposit = (db, d, by) => write(db, key('dep') + d.id, d, by);
@@ -62,4 +65,4 @@ const records = (db) => list(db, key('rec'));
 const settings = async (db = prisma) => ({ halted: false, ...(await read(db, key('settings'))) });
 const saveSettings = (db, s, by) => write(db, key('settings'), s, by);
 
-module.exports = { LOCK, regulated, deposits, getDeposit, saveDeposit, locked, account, saveAccount, accounts, market, openMarkets, settledMarkets, allMarkets, saveMarket, retire, proposed, withdrawals, saveWithdrawal, totals, saveTotals, reviews, saveReviews, record, records, settings, saveSettings, db: prisma };
+module.exports = { LOCK, apiClients, apiClient, saveApiClient, regulated, deposits, getDeposit, saveDeposit, locked, account, saveAccount, accounts, market, openMarkets, settledMarkets, allMarkets, saveMarket, retire, proposed, withdrawals, saveWithdrawal, totals, saveTotals, reviews, saveReviews, record, records, settings, saveSettings, db: prisma };

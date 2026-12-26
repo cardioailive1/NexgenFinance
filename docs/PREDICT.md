@@ -18,6 +18,15 @@ They cannot trade. Everyone else who is signed in can.
 - Void pays 50 cents to every contract.
 - Every order, market, settlement and pause is written to the audit log.
 
+## Revenue
+- **Trading fee:** `PREDICT_FEE_RATE` (default 0.09) x contracts x P x (1-P), rounded up to the cent, once per
+  order. Only the order that trades immediately pays. 100 contracts at 50c = $2.25. Set 0 to switch off.
+  Tell customers about the fee in your terms and disclosures before going live.
+- **Interest:** off unless `PREDICT_KEEP_INTEREST=true`. Record amounts from bank statements under Revenue.
+- **Data API:** create a key per institution under Revenue (invoicing is outside the app). Send
+  `Authorization: Bearer <key>` to `GET /api/predict/data/markets` or `/api/predict/data/trades?after=<at>`.
+  Prices and volumes only, 120 requests a minute.
+
 ## Test mode (simulated money, full regulated flow)
 | Variable | Value |
 |---|---|

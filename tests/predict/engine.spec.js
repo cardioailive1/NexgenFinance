@@ -8,7 +8,7 @@ const newMarket = (id = 'm') => ({ id, title: id, status: 'open', closesAt: '202
 const acct = (balance = 100000) => ({ balance, history: [] });
 let n = 0;
 const place = (w, uid, side, price, qty, market = w.markets[0]) =>
-  e.placeOrder({ markets: w.markets, market, accounts: w.accounts, uid, side, price, qty, id: `o${++n}`, now: NOW });
+  e.placeOrder({ markets: w.markets, market, accounts: w.accounts, uid, side, price, qty, id: `o${++n}`, now: NOW, feeBps: w.feeBps || 0 });
 const world = () => ({ markets: [newMarket()], accounts: { a: acct(), b: acct(), c: acct() } });
 /** Money is never created or lost: balances plus 100c per open YES/NO pair. */
 const total = (w) => Object.values(w.accounts).reduce((s, a) => s + a.balance, 0) +
@@ -87,4 +87,45 @@ test('20,000 random orders: money is conserved and nobody can overspend', () => 
   assert.ok(w.markets[0].volume > 1000);
   for (const m of w.markets) e.settle(m, w.accounts, 'yes', NOW);
   assert.equal(total(w), start);
+});
+
+test('fee is rate x contracts x P x (1-P), rounded up, paid only by the incoming order', () => {
+  assert.equal(e.takerFee([[100, 50]], 900), 225);
+  assert.equal(e.takerFee([[100, 50]], 700), 175);
+  assert.equal(e.takerFee([[1, 99]], 900), 1);
+  assert.equal(e.takerFee([[100, 50]], 0), 0);
+  const w = { ...world(), feeBps: 900 };
+  place(w, 'a', 'yes', 50, 100);
+  assert.equal(place(w, 'b', 'no', 50, 100).fee, 225);
+  assert.deepEqual([w.accounts.a.balance, w.accounts.b.balance], [95000, 95000 - 225]);
+});
+
+test('an order must cover its fee, but closing a position never needs spare cash', () => {
+  const w = { ...world(), feeBps: 900 };
+  place(w, 'b', 'no', 50, 10);
+  w.accounts.a.balance = 500;
+  assert.throws(() => place(w, 'a', 'yes', 50, 10), /Not enough/);
+  w.accounts.a.balance = 500 + 23;
+  place(w, 'a', 'yes', 50, 10);
+  assert.equal(w.accounts.a.balance, 0);
+  place(w, 'c', 'yes', 99, 10);
+  place(w, 'a', 'no', 1, 10);
+  assert.ok(w.accounts.a.balance > 0);
+});
+
+test('20,000 random orders with fees: every cent is accounted for and nobody overdraws', () => {
+  let seed = 11, fees = 0;
+  const rnd = (k) => { seed = (seed * 48271) % 2147483647; return seed % k; };
+  const ids = ['a', 'b', 'c', 'd', 'e'];
+  const w = { feeBps: 900, markets: [newMarket('m1'), newMarket('m2')], accounts: Object.fromEntries(ids.map((i) => [i, acct(3000)])) };
+  const start = total(w);
+  for (let i = 0; i < 20000; i++) {
+    const uid = ids[rnd(5)], m = w.markets[rnd(2)];
+    const mine = m.orders.filter((o) => o.uid === uid);
+    if (mine.length && rnd(5) === 0) e.cancelOrder(m, uid, mine[rnd(mine.length)].id);
+    else try { fees += place(w, uid, rnd(2) ? 'yes' : 'no', 1 + rnd(99), 1 + rnd(40), m).fee; } catch (err) { if (!(err instanceof e.Rejected)) throw err; }
+    assert.equal(total(w) + fees, start);
+    for (const u of ids) assert.ok(e.available(w.markets, w.accounts[u], u) >= 0, `overdrawn at step ${i}`);
+  }
+  assert.ok(fees > 0);
 });

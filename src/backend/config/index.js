@@ -46,6 +46,10 @@ const config = {
   // Practice credits only: there is no way to pay money in or take it out.
   predict: {
     enabled: optional('PREDICT_ENABLED', 'false') === 'true',
+    // Taker fee rate in basis points: PREDICT_FEE_RATE=0.09 charges 0.09 x contracts x P x (1-P).
+    feeBps: Math.round(Math.min(0.5, Math.max(0, Number(optional('PREDICT_FEE_RATE', '0.09')) || 0)) * 10000),
+    // Only if your regulator, bank and customer terms allow the operator to keep interest.
+    keepInterest: optional('PREDICT_KEEP_INTEREST', 'false') === 'true',
     startingCredits: Math.max(1, parseInt(optional('PREDICT_STARTING_CREDITS', '1000'), 10) || 1000),
     // 'practice' (free credits) or 'test' (full regulated flow on simulated money). Anything else switches it off.
     mode: optional('PREDICT_MODE', 'practice'),
