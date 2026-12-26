@@ -1,0 +1,38 @@
+'use strict';
+const express = require('express');
+const { requireAuth } = require('../middleware/auth');
+const c = require('../controllers/predictController');
+const r = require('../controllers/predictComplianceController');
+
+const router = express.Router();
+router.use(requireAuth);
+// Cross-site pages cannot set this header without a CORS preflight, which is refused.
+router.use((req, res, next) => (req.method === 'GET' || req.get('X-NX-Trade') === '1' ? next() : res.status(403).json({ error: 'Request refused' })));
+
+router.get('/status', c.status);
+router.get('/markets', c.markets);
+router.get('/markets/:id', c.detail);
+router.get('/portfolio', c.portfolio);
+router.post('/orders', c.order);
+router.post('/orders/:id/cancel', c.cancel);
+router.post('/admin/markets', c.create);
+router.post('/admin/markets/:id/settle', c.settle);
+router.post('/admin/halt', c.halt);
+router.post('/admin/suspend', c.suspend);
+
+router.get('/daily', r.daily);
+// Test mode only (simulated money).
+router.post('/identity', r.verify);
+router.post('/disclosures', r.accept);
+router.post('/deposits', r.deposit);
+router.post('/withdrawals', r.withdraw);
+router.post('/protection', r.protect);
+router.get('/admin/compliance', r.overview);
+router.get('/admin/records', r.records);
+router.post('/admin/identity/:uid', r.decideIdentity);
+router.post('/admin/withdrawals/:id', r.decideWithdrawal);
+router.post('/admin/proposals/:id', r.decideMarket);
+router.post('/admin/markets/:id/halt', r.haltMarket);
+router.post('/admin/alerts', r.review);
+
+module.exports = router;
