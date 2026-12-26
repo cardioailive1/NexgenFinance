@@ -2,6 +2,7 @@
 const express = require('express');
 const { requireAuth } = require('../middleware/auth');
 const c = require('../controllers/predictController');
+const r = require('../controllers/predictComplianceController');
 
 const router = express.Router();
 router.use(requireAuth);
@@ -18,5 +19,20 @@ router.post('/admin/markets', c.create);
 router.post('/admin/markets/:id/settle', c.settle);
 router.post('/admin/halt', c.halt);
 router.post('/admin/suspend', c.suspend);
+
+router.get('/daily', r.daily);
+// Test mode only (simulated money).
+router.post('/identity', r.verify);
+router.post('/disclosures', r.accept);
+router.post('/deposits', r.deposit);
+router.post('/withdrawals', r.withdraw);
+router.post('/protection', r.protect);
+router.get('/admin/compliance', r.overview);
+router.get('/admin/records', r.records);
+router.post('/admin/identity/:uid', r.decideIdentity);
+router.post('/admin/withdrawals/:id', r.decideWithdrawal);
+router.post('/admin/proposals/:id', r.decideMarket);
+router.post('/admin/markets/:id/halt', r.haltMarket);
+router.post('/admin/alerts', r.review);
 
 module.exports = router;

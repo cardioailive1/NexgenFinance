@@ -21,6 +21,8 @@
       });
   }
   var fail = function (e) { toast(e.message); };
+  // The page's esc() leaves quotes alone, so values inside attributes need this as well.
+  var attr = function (v) { return esc(String(v)).replace(/"/g, '&quot;').replace(/'/g, '&#39;'); };
 
   var style = document.createElement('style');
   style.textContent = [
@@ -60,12 +62,18 @@
   function area(id, label, hint) { return '<div class="field-row single"><div><label class="field-label" for="' + id + '">' + label + '</label><textarea class="field-textarea" id="' + id + '" placeholder="' + hint + '"></textarea></div></div>'; }
   var btn = function (id, label, cls) { return '<button type="button" class="btn ' + (cls || 'btn-primary') + '" id="' + id + '">' + label + '</button>'; };
 
+  var test = function () { return S && S.mode === 'test'; };
+  var pill = function (v, label) { return '<button type="button" class="pd-pill' + (view === v ? ' on' : '') + '" data-go="' + v + '">' + label + '</button>'; };
+  var money = function (v) { return Math.round(Number(v) * 100); };
+  var post = function (path, body, done) { return api(path, body).then(function (r) { if (done) toast(done); return load().then(function () { return r; }); }).catch(fail); };
+
   function shell(body) {
     root.innerHTML = '<div class="pd"><div class="pd-top"><div><h2>NexGenPredict</h2><div class="nx-hint">Trade Yes or No on what happens next. Winning contracts pay $1.00.</div></div>' +
-      '<div class="pd-bal">Available practice credits<b>' + usd(S.available) + '</b>of ' + usd(S.balance) + ' balance</div></div>' +
-      '<div class="pd-warn">Practice market. Credits have no cash value, cannot be bought, and cannot be withdrawn.' + (S.halted ? ' <b>Trading is paused.</b>' : '') + (S.suspended ? ' <b>Your trading is suspended.</b>' : '') + '</div>' +
+      '<div class="pd-bal">Available ' + (test() ? 'simulated balance' : 'practice credits') + '<b>' + usd(S.available) + '</b>of ' + usd(S.balance) + ' balance</div></div>' +
+      '<div class="pd-warn">' + (test() ? '<b>Test mode.</b> All money is simulated. Nothing is charged or paid.' : 'Practice market. Credits have no cash value, cannot be bought, and cannot be withdrawn.') + (S.halted ? ' <b>Trading is paused.</b>' : '') + (S.suspended ? ' <b>Your trading is suspended.</b>' : '') + '</div>' +
       '<div class="pd-row"><button type="button" class="pd-pill' + (view ? '' : ' on') + '" data-go="">Markets</button><button type="button" class="pd-pill' + (view === 'portfolio' ? ' on' : '') + '" data-go="portfolio">My portfolio</button>' +
-      (S.admin ? '<button type="button" class="pd-pill' + (view === 'admin' ? ' on' : '') + '" data-go="admin">Run markets</button>' : '') + '</div>' + body + '</div>';
+      (test() && !S.admin ? pill('account', 'Account and funds') : '') +
+      (S.admin ? pill('admin', 'Run markets') + (test() ? pill('compliance', 'Compliance') : '') : '') + '</div>' + body + '</div>';
   }
 
   function showList() {
@@ -74,7 +82,7 @@
     shell('<div class="pd-row">' + cats.map(function (c) { return '<button type="button" class="pd-pill' + (c === category ? ' on' : '') + '" data-cat="' + c + '">' + c + '</button>'; }).join('') + '</div>' +
       (shown.length ? '<div class="pd-grid">' + shown.map(function (m) {
         var state = m.status === 'settled' ? 'Settled: ' + m.outcome.toUpperCase() : m.status === 'closed' ? 'Closed, awaiting result' : 'Closes ' + day(m.closesAt);
-        return '<button type="button" class="pd-card" data-go="' + esc(m.id) + '"><small>' + esc(m.category) + ' \u00b7 ' + m.volume + ' traded</small><b>' + esc(m.title) + '</b><small>' + esc(state) + '</small>' +
+        return '<button type="button" class="pd-card" data-go="' + attr(m.id) + '"><small>' + esc(m.category) + ' \u00b7 ' + m.volume + ' traded</small><b>' + esc(m.title) + '</b><small>' + esc(state) + '</small>' +
           '<div class="pd-px"><span>Yes ' + cents(m.buyYes) + '</span><span>No ' + cents(m.buyNo) + '</span></div></button>';
       }).join('') + '</div>' : panel('No markets yet', '<div class="nx-hint">' + (S.admin ? 'Open \u201cRun markets\u201d to create the first one.' : 'The first markets will appear here.') + '</div>')));
   }
@@ -84,6 +92,7 @@
     var p = $('pdPrice') ? $('pdPrice').value : (side === 'yes' ? m.buyYes : m.buyNo) || 50;
     var q = $('pdQty') ? $('pdQty').value : 10;
     if (m.status !== 'open') return panel('Order', '<div class="nx-hint">This market is no longer taking orders.</div>');
+    if (test() && !S.admin && S.blocked) return panel('Order', '<div class="nx-hint">' + esc(S.blocked) + '.</div><button type="button" class="btn btn-primary" data-go="account">Go to Account and funds</button>');
     if (S.admin) return panel('Order', '<div class="nx-hint">Administrators run the markets, so they cannot trade in them.</div>');
     return panel('Place an order', '<div class="pd-px" style="margin-bottom:14px"><button type="button" data-side="yes" class="' + (side === 'yes' ? 'on' : '') + '">Yes ' + cents(m.buyYes) + '</button><button type="button" data-side="no" class="' + (side === 'no' ? 'on' : '') + '">No ' + cents(m.buyNo) + '</button></div>' +
       input('pdPrice', 'Your price per contract (1 to 99 cents)', 'type="number" min="1" max="99" step="1" value="' + esc(String(p)) + '"') +
@@ -106,7 +115,7 @@
       panel('Recent trades', table(['When', 'Yes price', 'Contracts'], m.trades.map(function (t) { return [esc(day(t.at)), cents(t.yesPrice), t.qty]; }), 'No trades yet')) +
       '</div><div>' + ticket(m) +
       panel('Your position', '<div class="nx-hint">' + (m.position ? Math.abs(m.position) + ' ' + (m.position > 0 ? 'Yes' : 'No') + ' contracts' : 'None') + '</div>' +
-        table(['Open order', 'Price', 'Left', ''], m.orders.map(function (o) { return [o.side.toUpperCase(), cents(o.price), o.qty, '<button type="button" data-cancel="' + esc(o.id) + '">Cancel</button>']; }), 'No open orders')) +
+        table(['Open order', 'Price', 'Left', ''], m.orders.map(function (o) { return [o.side.toUpperCase(), cents(o.price), o.qty, '<button type="button" data-cancel="' + attr(o.id) + '">Cancel</button>']; }), 'No open orders')) +
       '</div></div>';
     shell(html);
     if ($('pdBuy')) {
@@ -125,7 +134,7 @@
   }
 
   function showPortfolio(p) {
-    shell(panel('Open positions', table(['Market', 'Side', 'Contracts', 'Last Yes price'], p.positions.map(function (x) { return ['<button type="button" data-go="' + esc(x.id) + '">' + esc(x.title) + '</button>', x.side.toUpperCase(), x.qty, cents(x.last)]; }), 'No open positions')) +
+    shell(panel('Open positions', table(['Market', 'Side', 'Contracts', 'Last Yes price'], p.positions.map(function (x) { return ['<button type="button" data-go="' + attr(x.id) + '">' + esc(x.title) + '</button>', x.side.toUpperCase(), x.qty, cents(x.last)]; }), 'No open positions')) +
       panel('History', table(['When', 'Market', 'What happened'], p.history.map(function (h) {
         return [esc(day(h.at)), esc(h.title), h.type === 'trade' ? 'Bought ' + h.qty + ' ' + h.side.toUpperCase() + ' at ' + cents(h.price) : 'Settled ' + h.outcome.toUpperCase() + ', paid ' + usd(h.paid)];
       }), 'Nothing yet')) + '<div class="nx-hint">Starting credits: ' + usd(p.granted) + '</div>');
@@ -137,28 +146,94 @@
       '<div class="field-row single"><div><label class="field-label" for="pdCat">Category</label><select class="field-select field-input" id="pdCat">' + S.categories.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></div></div>' +
       area('pdRules', 'Rules: exactly what counts as Yes', 'Resolves Yes if ... Otherwise No.') + input('pdSource', 'Deciding source', 'maxlength="300" placeholder="Federal Reserve FOMC statement"') +
       input('pdCloses', 'Trading closes', 'type="datetime-local"') + btn('pdCreate', 'Open market')) + '</div><div>' +
-      panel('Settle a market', pending.length ? '<div class="field-row single"><div><label class="field-label" for="pdWhich">Market</label><select class="field-select field-input" id="pdWhich">' + pending.map(function (m) { return '<option value="' + esc(m.id) + '">' + esc(m.title) + '</option>'; }).join('') + '</select></div></div>' +
+      panel('Settle a market', pending.length ? '<div class="field-row single"><div><label class="field-label" for="pdWhich">Market</label><select class="field-select field-input" id="pdWhich">' + pending.map(function (m) { return '<option value="' + attr(m.id) + '">' + esc(m.title) + '</option>'; }).join('') + '</select></div></div>' +
         '<div class="field-row single"><div><label class="field-label" for="pdOutcome">Result</label><select class="field-select field-input" id="pdOutcome"><option value="yes">Yes</option><option value="no">No</option><option value="void">Void (pays 50\u00a2 to each side)</option></select></div></div>' +
         area('pdEvidence', 'Evidence', 'What the source published, with a link and date') + btn('pdSettle', 'Settle and pay out') : '<div class="nx-hint">Nothing to settle.</div>') +
       panel('Controls', btn('pdHalt', S.halted ? 'Resume trading' : 'Pause all trading', 'btn-ghost') + input('pdEmail', 'User email', 'type="email"') + btn('pdSuspend', 'Suspend', 'btn-ghost') + ' ' + btn('pdRestore', 'Reinstate', 'btn-ghost')) + '</div></div>');
     var run = function (p, done) { p.then(function () { toast(done); return load(); }).catch(fail); };
     $('pdCreate').onclick = function () {
       var when = new Date($('pdCloses').value);
-      run(api('/admin/markets', { title: $('pdTitle').value, category: $('pdCat').value, rules: $('pdRules').value, source: $('pdSource').value, closesAt: isNaN(when) ? '' : when.toISOString() }), 'Market opened');
+      run(api('/admin/markets', { title: $('pdTitle').value, category: $('pdCat').value, rules: $('pdRules').value, source: $('pdSource').value, closesAt: isNaN(when) ? '' : when.toISOString() }), test() ? 'Proposed. A second administrator approves it.' : 'Market opened');
     };
     if ($('pdSettle')) $('pdSettle').onclick = function () {
       if (!window.confirm('Settle this market as ' + $('pdOutcome').value.toUpperCase() + '? This cannot be undone.')) return;
-      run(api('/admin/markets/' + encodeURIComponent($('pdWhich').value) + '/settle', { outcome: $('pdOutcome').value, evidence: $('pdEvidence').value }), 'Settled and paid');
+      run(api('/admin/markets/' + encodeURIComponent($('pdWhich').value) + '/settle', { outcome: $('pdOutcome').value, evidence: $('pdEvidence').value }), test() ? 'Saved. A second administrator confirms it in Compliance.' : 'Settled and paid');
     };
     $('pdHalt').onclick = function () { run(api('/admin/halt', { halted: !S.halted }), S.halted ? 'Trading resumed' : 'Trading paused'); };
     $('pdSuspend').onclick = function () { run(api('/admin/suspend', { email: $('pdEmail').value, suspended: true }), 'Suspended'); };
     $('pdRestore').onclick = function () { run(api('/admin/suspend', { email: $('pdEmail').value, suspended: false }), 'Reinstated'); };
   }
 
+  function showAccount() {
+    var k = S.kyc, identity = k.status === 'approved' ? '<div class="nx-hint">Verified.</div>' : k.status === 'pending' ? '<div class="nx-hint">' + esc(k.reason) + '.</div>' :
+      (k.reason ? '<div class="nx-hint" style="color:var(--red)">' + esc(k.reason) + '.</div>' : '') +
+      '<div class="nx-hint">Simulated check: use made-up details. Open states: ' + esc(S.states.join(', ') || 'none yet') + '.</div>' +
+      input('pdName', 'Full legal name') + input('pdDob', 'Date of birth', 'type="date"') + input('pdAddr', 'Home address') + input('pdState', 'State (two letters)', 'maxlength="2"') + btn('pdVerify', 'Verify identity');
+    shell('<div class="pd-two"><div>' + panel('1. Identity', identity) +
+      panel('2. Risk disclosures (draft)', '<ul class="pd-text" style="white-space:normal;padding-left:18px">' + S.disclosures.map(function (d) { return '<li>' + esc(d) + '</li>'; }).join('') + '</ul>' + (S.accepted ? '<div class="nx-hint">Accepted.</div>' : btn('pdAccept', 'I have read and accept'))) + '</div><div>' +
+      panel('3. Funds', '<div class="nx-hint">Daily deposit limit: ' + usd(Math.min(S.platformLimit, S.ownLimit === null ? S.platformLimit : S.ownLimit)) + '</div>' +
+        input('pdAmount', 'Amount in dollars', 'type="number" min="1" step="0.01"') + btn('pdDeposit', 'Deposit (simulated)') + ' ' + btn('pdWithdraw', 'Request withdrawal', 'btn-ghost')) +
+      panel('Protect yourself', (S.excludedUntil && Date.parse(S.excludedUntil) > Date.now() ? '<div class="nx-hint">Excluded until ' + esc(day(S.excludedUntil)) + '</div>' : '') +
+        input('pdLimit', 'Lower my daily deposit limit (dollars)', 'type="number" min="1"') + btn('pdSetLimit', 'Set limit', 'btn-ghost') +
+        '<div class="field-row single"><div><label class="field-label" for="pdDays">Stop myself trading for</label><select class="field-select field-input" id="pdDays"><option value="1">1 day</option><option value="7">7 days</option><option value="30">30 days</option><option value="180">6 months</option><option value="365">1 year</option></select></div></div>' + btn('pdExclude', 'Exclude me', 'btn-ghost')) + '</div></div>');
+    if ($('pdVerify')) $('pdVerify').onclick = function () { post('/identity', { name: $('pdName').value, dob: $('pdDob').value, address: $('pdAddr').value, state: $('pdState').value }, 'Details checked'); };
+    if ($('pdAccept')) $('pdAccept').onclick = function () { post('/disclosures', {}, 'Accepted'); };
+    $('pdDeposit').onclick = function () { post('/deposits', { amount: money($('pdAmount').value) }, 'Simulated deposit added'); };
+    $('pdWithdraw').onclick = function () { post('/withdrawals', { amount: money($('pdAmount').value) }, 'Withdrawal requested'); };
+    $('pdSetLimit').onclick = function () { post('/protection', { ownLimit: money($('pdLimit').value) }, 'Limit set'); };
+    $('pdExclude').onclick = function () { if (window.confirm('This cannot be undone before the time is up. Continue?')) post('/protection', { excludeDays: Number($('pdDays').value) }, 'You are excluded'); };
+  }
+
+  function showCompliance(c) {
+    var r = c.reconciliation;
+    var act = function (path, body, label) { return '<button type="button" class="pd-pill" data-post="' + attr(path) + '" data-body="' + attr(JSON.stringify(body)) + '">' + label + '</button> '; };
+    var item = function (text, actions) { return '<div class="nx-proposal"><p>' + text + '</p>' + actions + '</div>'; };
+    var none = '<div class="nx-hint">Nothing waiting.</div>';
+    var both = function (path, extra) { return act(path, Object.assign({ approve: true }, extra), 'Approve') + act(path, { approve: false }, 'Reject'); };
+    shell('<div class="pd-two"><div>' +
+      panel('Markets awaiting a second approval', c.markets.map(function (m) {
+        return item('<b>' + esc(m.title) + '</b><br>' + esc(m.rules) + '<br>Source: ' + esc(m.source) + '<br>Closes ' + esc(day(m.closesAt)) + (m.mine ? '<br><i>You proposed this. Another administrator approves.</i>' : '<br><label class="nx-check"><input type="checkbox" class="pd-attest"/> The outcome is public, no one person can control it, and it is not about war, terrorism, assassination, gaming or unlawful activity.</label>'),
+          m.mine ? act('/admin/proposals/' + m.id, { approve: false }, 'Withdraw') : both('/admin/proposals/' + m.id, { attest: true }));
+      }).join('') || none) +
+      panel('Results awaiting a second confirmation', c.settlements.map(function (m) {
+        return item('<b>' + esc(m.title) + '</b><br>Proposed: ' + esc(m.outcome.toUpperCase()) + '<br>' + esc(m.evidence), m.mine ? '<i class="nx-hint">Another administrator confirms.</i>' : act('/admin/markets/' + m.id + '/settle', { outcome: m.outcome, evidence: m.evidence }, 'Confirm and pay out'));
+      }).join('') || none) +
+      panel('Identity reviews', c.identity.map(function (u) { return item(esc(u.email + ' \u00b7 ' + u.state), both('/admin/identity/' + encodeURIComponent(u.uid))); }).join('') || none) +
+      panel('Withdrawals', c.withdrawals.map(function (w) { return item(esc(w.email) + ' \u00b7 ' + usd(w.amount), both('/admin/withdrawals/' + w.id)); }).join('') || none) + '</div><div>' +
+      panel('Funds reconciliation', '<div class="nx-hint" style="color:' + (r.ok ? 'var(--green)' : 'var(--red)') + '"><b>' + (r.ok ? 'Balanced' : 'DOES NOT BALANCE') + '</b></div>' +
+        table(['', 'Simulated'], [['Money held', usd(r.bank)], ['Customer balances', usd(r.balances)], ['Collateral in open contracts', usd(r.collateral)], ['Withdrawals waiting', usd(r.pending)], ['Difference', usd(r.difference)]], '')) +
+      panel('Surveillance alerts', c.alerts.map(function (a, i) {
+        return item('<b>' + esc(a.type) + '</b><br>' + esc(a.detail) + (a.review ? '<br><i>Reviewed: ' + esc(a.review.note) + '</i>' : ''), a.review ? '' : '<input class="field-input" id="pdNote' + i + '" placeholder="What you checked and decided"/> <button type="button" class="pd-pill" data-review="' + i + '">Save review</button>');
+      }).join('') || '<div class="nx-hint">No alerts.</div>') +
+      panel('Pause one market', c.live.map(function (m) { return item(esc(m.title) + (m.halted ? ' (paused)' : ''), act('/admin/markets/' + m.id + '/halt', { halted: !m.halted }, m.halted ? 'Resume' : 'Pause')); }).join('') || none) +
+      panel('Records', btn('pdExport', 'Download all records', 'btn-ghost')) +
+      panel('Before real customers', '<ul class="pd-text" style="white-space:normal;padding-left:18px">' + c.blockers.map(function (b) { return '<li>' + esc(b) + '</li>'; }).join('') + '</ul>') + '</div></div>');
+    root.querySelectorAll('[data-post]').forEach(function (b) {
+      b.onclick = function () {
+        var body = JSON.parse(b.getAttribute('data-body'));
+        if (body.attest) { var box = b.parentNode.querySelector('.pd-attest'); body.attest = !!(box && box.checked); }
+        post(b.getAttribute('data-post'), body, 'Done');
+      };
+    });
+    root.querySelectorAll('[data-review]').forEach(function (b) {
+      var i = b.getAttribute('data-review');
+      b.onclick = function () { post('/admin/alerts', { id: c.alerts[i].id, note: $('pdNote' + i).value }, 'Review saved'); };
+    });
+    $('pdExport').onclick = function () {
+      api('/admin/records').then(function (d) {
+        var link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' }));
+        link.download = 'nexgenpredict-records-' + d.exportedAt.slice(0, 10) + '.json';
+        link.click(); URL.revokeObjectURL(link.href);
+      }).catch(fail);
+    };
+  }
+
   var seq = 0;
   function load() {
     var at = ++seq, want = view;
-    var extra = want === 'portfolio' ? api('/portfolio') : want && want !== 'admin' ? api('/markets/' + encodeURIComponent(want)) : api('/markets');
+    var extra = want === 'portfolio' ? api('/portfolio') : want === 'compliance' ? api('/admin/compliance') : want === 'account' ? Promise.resolve(null) :
+      want && want !== 'admin' ? api('/markets/' + encodeURIComponent(want)) : api('/markets');
     return Promise.all([api('/status'), extra]).then(function (r) {
       if (at !== seq || !open) return;
       S = r[0];
@@ -166,6 +241,8 @@
       if (!want) { markets = r[1].markets; showList(); }
       else if (want === 'admin') { markets = r[1].markets; showAdmin(); }
       else if (want === 'portfolio') showPortfolio(r[1]);
+      else if (want === 'account') showAccount();
+      else if (want === 'compliance') showCompliance(r[1]);
       else showMarket(r[1]);
     });
   }
@@ -192,7 +269,7 @@
     load().catch(fail);
     clearInterval(timer);
     // Refresh prices, but not while someone is in the middle of the admin forms.
-    timer = setInterval(function () { if (view !== 'admin' && !document.hidden) load().catch(function () {}); }, 10000);
+    timer = setInterval(function () { if (['admin', 'account', 'compliance'].indexOf(view) < 0 && !document.hidden) load().catch(function () {}); }, 10000);
   };
   var signedIn = window.onSignedIn;
   window.onSignedIn = function (user) { signedIn(user); api('/status').then(function (s) { S = s; tab.style.display = s.visible ? '' : 'none'; }).catch(function () {}); };

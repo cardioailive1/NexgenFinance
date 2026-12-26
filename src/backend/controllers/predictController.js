@@ -8,6 +8,7 @@ const auditService = require('../services/auditService');
 const engine = require('../services/predict/engine');
 const store = require('../services/predict/store');
 const { isAdmin } = require('../services/trading/access');
+const rules = require('../services/predict/regulated');
 
 const CATEGORIES = ['Economy', 'Markets', 'Companies', 'Technology', 'Climate', 'Other'];
 
@@ -29,7 +30,8 @@ function handle(fn, { adminOnly = false, open = false } = {}) {
       const user = await prisma.user.findUnique({ where: { id: req.user.id } });
       if (!user) return res.status(401).json({ error: 'Sign in again' });
       const admin = isAdmin(user);
-      if (!config.predict.enabled) return open ? res.json({ visible: false }) : res.status(403).json({ error: 'NexGenPredict is switched off' });
+      // There is no live mode. An unrecognised mode switches the market off rather than guessing.
+      if (!config.predict.enabled || !['practice', 'test'].includes(config.predict.mode)) return open ? res.json({ visible: false }) : res.status(403).json({ error: 'NexGenPredict is switched off' });
       if (adminOnly && !admin) return res.status(403).json({ error: 'Administrators only' });
       return res.json(await fn(req, { user, admin }));
     } catch (err) {
@@ -45,7 +47,7 @@ const summary = (m) => {
   // Cheapest price you can buy each side at right now: 100 minus the best order on the other side.
   return {
     id: m.id, title: m.title, category: m.category, closesAt: m.closesAt, volume: m.volume, outcome: m.outcome || null,
-    status: m.status === 'settled' ? 'settled' : engine.isOpen(m, Date.now()) ? 'open' : 'closed',
+    status: m.status === 'settled' ? 'settled' : m.halted ? 'halted' : engine.isOpen(m, Date.now()) ? 'open' : 'closed',
     last: m.last, buyYes: b.no.length ? 100 - b.no[0].price : null, buyNo: b.yes.length ? 100 - b.yes[0].price : null,
   };
 };
@@ -57,7 +59,16 @@ async function funds(uid) {
 
 exports.status = handle(async (req, ctx) => {
   const [f, s] = await Promise.all([funds(ctx.user.id), store.settings()]);
-  return { visible: true, admin: ctx.admin, halted: s.halted, balance: f.balance, available: f.available, suspended: f.suspended, categories: CATEGORIES, limits: engine.LIMITS };
+  const test = store.test();
+  return {
+    visible: true, mode: config.predict.mode, admin: ctx.admin, halted: s.halted, balance: f.balance, available: f.available, suspended: f.suspended, categories: CATEGORIES, limits: engine.LIMITS,
+    ...(test && {
+      blocked: ctx.admin ? null : rules.blocked(f.account, config.predict.allowedStates, Date.now()),
+      kyc: { status: f.account.kyc?.status || 'none', reason: f.account.kyc?.reason || '' },
+      accepted: f.account.accepted === rules.DISCLOSURE_VERSION, disclosures: rules.DISCLOSURES, states: config.predict.allowedStates,
+      ownLimit: f.account.ownLimit ?? null, platformLimit: config.predict.dailyDepositLimit * 100, excludedUntil: f.account.excludedUntil || null,
+    }),
+  };
 }, { open: true });
 
 exports.markets = handle(async () => {
@@ -72,9 +83,10 @@ exports.detail = handle(async (req, ctx) => {
   const open = engine.isOpen(m, Date.now());
   return {
     ...summary(m), rules: m.rules, source: m.source, evidence: m.evidence || null,
-    book: engine.book(open ? m : { ...m, orders: [] }), trades: m.trades.slice(0, 15),
+    book: engine.book(open ? m : { ...m, orders: [] }), trades: m.trades.slice(0, 15), halted: m.halted === true, proposal: m.proposal ? { outcome: m.proposal.outcome } : null,
     position: m.positions[uid] || 0,
-    orders: open ? m.orders.filter((o) => o.uid === uid).map((o) => ({ id: o.id, side: o.side, price: engine.unitCost(o.side, o.px), qty: o.qty })) : [],
+    // Orders stay visible (and cancellable) while a market is paused.
+    orders: m.status === 'open' ? m.orders.filter((o) => o.uid === uid).map((o) => ({ id: o.id, side: o.side, price: engine.unitCost(o.side, o.px), qty: o.qty })) : [],
   };
 });
 
@@ -101,11 +113,16 @@ exports.order = handle(async (req, ctx) => {
     const accounts = {};
     for (const id of new Set([uid, ...market.orders.map((o) => o.uid)])) accounts[id] = await store.account(db, id);
     if (accounts[uid].suspended) stop('Your trading is suspended. Contact support.');
+    const why = store.test() && rules.blocked(accounts[uid], config.predict.allowedStates, Date.now());
+    if (why) stop(why);
     const before = new Map(Object.values(accounts).map((a) => [a.uid, JSON.stringify(a)]));
     const r = engine.placeOrder({ markets, market, accounts, uid, side, price, qty, id: uuidv4(), now: Date.now() });
     await store.saveMarket(db, market, uid);
     for (const a of Object.values(accounts)) if (a.uid === uid || JSON.stringify(a) !== before.get(a.uid)) await store.saveAccount(db, a, uid);
-    return r;
+    const { fills, ...out } = r;
+    await store.record(db, 'order', { uid, market: marketId, orderId: out.id, side, price, qty, filled: out.filled, resting: out.resting, cancelled: out.cancelled });
+    for (const f of fills) await store.record(db, 'trade', { market: marketId, ...f });
+    return out;
   });
   await audit(req, 'order', { marketId, side, price, qty, ...result });
   return result;
@@ -118,6 +135,7 @@ exports.cancel = handle(async (req, ctx) => {
     if (!market) stop('Market not found');
     engine.cancelOrder(market, ctx.user.id, req.params.id);
     await store.saveMarket(db, market, ctx.user.id);
+    await store.record(db, 'cancel', { uid: ctx.user.id, market: marketId, orderId: req.params.id });
   });
   await audit(req, 'cancel', { marketId, orderId: req.params.id });
   return { ok: true };
@@ -136,18 +154,31 @@ exports.create = handle(async (req, ctx) => {
   };
   await store.locked(async (db) => {
     if ((await store.openMarkets(db)).length >= 200) stop('Settle some markets before adding more');
+    if (store.test()) market.status = 'proposed'; // a second administrator must approve it
     await store.saveMarket(db, market, ctx.user.id);
+    await store.record(db, 'market-proposed', { by: ctx.user.id, market: market.id, title: market.title, rules: market.rules, source: market.source, closesAt: market.closesAt });
   });
   await audit(req, 'market-created', { id: market.id, title: market.title, rules: market.rules, source: market.source, closesAt: market.closesAt });
-  return { id: market.id };
+  return { id: market.id, needsApproval: market.status === 'proposed' };
 }, { adminOnly: true });
 
 exports.settle = handle(async (req, ctx) => {
   const outcome = req.body?.outcome;
   const evidence = text(req.body?.evidence, 10, 1000, 'Evidence');
-  await store.locked(async (db) => {
+  const waiting = await store.locked(async (db) => {
     const market = (await store.openMarkets(db)).find((m) => m.id === req.params.id);
     if (!market) stop('Market not found or already settled');
+    if (!['yes', 'no', 'void'].includes(outcome)) stop('Outcome must be yes, no or void');
+    if (store.test()) {
+      const p = market.proposal;
+      if (!p || p.outcome !== outcome) {
+        market.proposal = { outcome, evidence, by: ctx.user.id };
+        await store.saveMarket(db, market, ctx.user.id);
+        await store.record(db, 'settlement-proposed', { by: ctx.user.id, market: market.id, outcome, evidence });
+        return true;
+      }
+      if (p.by === ctx.user.id) stop('A second administrator must confirm this result');
+    }
     const accounts = {};
     for (const id of Object.keys(market.positions)) accounts[id] = await store.account(db, id);
     engine.settle(market, accounts, outcome, Date.now());
@@ -155,14 +186,19 @@ exports.settle = handle(async (req, ctx) => {
     for (const a of Object.values(accounts)) await store.saveAccount(db, a, ctx.user.id);
     await store.saveMarket(db, market, ctx.user.id);
     await store.retire(db, market.id);
+    await store.record(db, 'settlement', { by: ctx.user.id, market: market.id, outcome, evidence });
+    return false;
   });
-  await audit(req, 'market-settled', { id: req.params.id, outcome, evidence });
-  return { ok: true };
+  await audit(req, waiting ? 'settlement-proposed' : 'market-settled', { id: req.params.id, outcome, evidence });
+  return { ok: true, waiting };
 }, { adminOnly: true });
 
 exports.halt = handle(async (req, ctx) => {
   const halted = req.body?.halted === true;
-  await store.locked((db) => store.saveSettings(db, { halted }, ctx.user.id));
+  await store.locked(async (db) => {
+    await store.saveSettings(db, { halted }, ctx.user.id);
+    await store.record(db, halted ? 'halt' : 'resume', { by: ctx.user.id });
+  });
   await audit(req, halted ? 'halt' : 'resume', {});
   return { halted };
 }, { adminOnly: true });
@@ -178,6 +214,7 @@ exports.suspend = handle(async (req, ctx) => {
       const account = await store.account(db, u.id);
       account.suspended = suspended;
       await store.saveAccount(db, account, ctx.user.id);
+      await store.record(db, suspended ? 'suspend' : 'reinstate', { by: ctx.user.id, uid: u.id });
       if (suspended) for (const m of markets.filter((x) => x.orders.some((o) => o.uid === u.id))) {
         m.orders = m.orders.filter((o) => o.uid !== u.id);
         await store.saveMarket(db, m, ctx.user.id);
@@ -187,3 +224,5 @@ exports.suspend = handle(async (req, ctx) => {
   await audit(req, suspended ? 'suspend' : 'reinstate', { email });
   return { ok: true };
 }, { adminOnly: true });
+
+Object.assign(exports, { handle, stop, audit, summary });

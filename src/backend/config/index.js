@@ -47,6 +47,10 @@ const config = {
   predict: {
     enabled: optional('PREDICT_ENABLED', 'false') === 'true',
     startingCredits: Math.max(1, parseInt(optional('PREDICT_STARTING_CREDITS', '1000'), 10) || 1000),
+    // 'practice' (free credits) or 'test' (full regulated flow on simulated money). Anything else switches it off.
+    mode: optional('PREDICT_MODE', 'practice'),
+    allowedStates: optional('PREDICT_ALLOWED_STATES', '').split(',').map((s) => s.trim().toUpperCase()).filter(Boolean),
+    dailyDepositLimit: Math.max(1, parseInt(optional('PREDICT_DAILY_DEPOSIT_LIMIT', '1000'), 10) || 1000),
   },
 
   trading: {

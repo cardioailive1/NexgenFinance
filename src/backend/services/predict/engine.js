@@ -45,7 +45,7 @@ function fill(market, account, uid, side, cost, qty, at) {
   note(account, { at, type: 'trade', market: market.id, title: market.title, side, price: cost, qty });
 }
 
-const isOpen = (market, now) => market.status === 'open' && Date.parse(market.closesAt) > now;
+const isOpen = (market, now) => market.status === 'open' && !market.halted && !market.proposal && Date.parse(market.closesAt) > now;
 
 /**
  * Places a limit order. markets = every unsettled market (for the funds check),
@@ -74,7 +74,7 @@ function placeOrder({ markets, market, accounts, uid, side, price, qty, id, now 
   // Price then time priority; the earlier order sets the price.
   const crosses = (o) => o.side !== side && (side === 'yes' ? o.px <= px : o.px >= px);
   const queue = market.orders.filter(crosses).sort((a, b) => (side === 'yes' ? a.px - b.px : b.px - a.px));
-  let filled = 0; let stoppedOnOwn = false;
+  let filled = 0; let stoppedOnOwn = false; const fills = []; // who traded with whom: records only, never published
   for (const maker of queue) {
     if (!order.qty) break;
     if (maker.uid === uid) { stoppedOnOwn = true; break; } // never trade with yourself
@@ -84,12 +84,13 @@ function placeOrder({ markets, market, accounts, uid, side, price, qty, id, now 
     maker.qty -= n; order.qty -= n; filled += n;
     market.volume += n; market.last = maker.px;
     market.trades.unshift({ at: order.at, yesPrice: maker.px, qty: n, taker: side });
+    fills.push({ maker: maker.uid, taker: uid, takerSide: side, yesPrice: maker.px, qty: n });
   }
   market.orders = market.orders.filter((o) => o.qty > 0);
   market.trades.length = Math.min(market.trades.length, 50);
   const resting = stoppedOnOwn ? 0 : order.qty;
   if (resting) market.orders.push(order);
-  return { id, filled, resting, cancelled: stoppedOnOwn ? order.qty : 0 };
+  return { id, filled, resting, cancelled: stoppedOnOwn ? order.qty : 0, fills };
 }
 
 function cancelOrder(market, uid, orderId) {
