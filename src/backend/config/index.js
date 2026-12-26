@@ -36,15 +36,18 @@ const config = {
     key: required('ENCRYPTION_KEY'), // 32-byte hex string
   },
 
-  // Session
+  // Session (kept for config compatibility — express-session removed, using stateless JWT)
   session: {
-    secret: required('SESSION_SECRET'),
+    secret: optional('SESSION_SECRET', 'nexgen-default-session-secret-change-in-prod'),
   },
 
-  // Anthropic
-  anthropic: {
-    apiKey: required('ANTHROPIC_API_KEY'),
-    model:  optional('ANTHROPIC_MODEL', 'claude-sonnet-4-6'),
+  // NexGen API (OpenAI-compatible)
+  nexgen: {
+    apiKey:    required('NEXGEN_API_KEY'),
+    baseUrl:   required('NEXGEN_BASE_URL'),
+    model:     optional('NEXGEN_MODEL', 'nexgen-flash-v1'),
+    maxTokens: parseInt(optional('NEXGEN_MAX_TOKENS', '4096'), 10),
+    timeoutMs: parseInt(optional('NEXGEN_TIMEOUT_MS', '180000'), 10),
   },
 
   // OAuth2 providers
