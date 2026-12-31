@@ -457,7 +457,7 @@ a{color:inherit}
           <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Live Trading and NexGenPredict, where approved</li>
           <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Report volume set in your contract</li>
         </ul>
-        <button onclick="window.location.href='mailto:support@corverxis.com?subject=NexGen Finance Firm plan'" class="btn btn-ghost" style="width:100%;justify-content:center">Contact Sales</button>
+        <button type="button" data-contact="Firm plan" class="btn btn-ghost" style="width:100%;justify-content:center">Contact Sales</button>
       </div>
 
     </div>
@@ -1764,10 +1764,11 @@ function closePrivacy(){ document.getElementById('nfPolicyModal').style.display=
 document.addEventListener('keydown',function(e){ if(e.key==='Escape') closePrivacy(); });
 </script>
 <script src="/documents.js?v=2"></script>
-<script src="/agents.js?v=1"></script>
+<script src="/agents.js?v=2"></script>
 <script src="/trading.js?v=2"></script>
 <script src="/ibkr.js?v=1"></script>
 <script src="/predict.js?v=4"></script>
 <script src="/home.js?v=6"></script>
 <script src="/billing.js?v=3"></script>
+<script src="/contact.js?v=1"></script>
 </body></html>

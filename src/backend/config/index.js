@@ -112,6 +112,13 @@ const config = {
   },
 
   // Stripe subscriptions. Off unless switched on AND both keys are present.
+  contact: {
+    apiKey: optional('RESEND_API_KEY', ''),
+    to:     optional('CONTACT_TO', 'support@corverxis.com'),
+    from:   optional('CONTACT_FROM', 'NexGen Finance <contact@nexgenaifinance.com>'),
+    apiUrl: 'https://api.resend.com/emails', // tests point this at a stand-in
+  },
+
   billing: {
     get enabled() { return this.requested && Boolean(this.secretKey && this.webhookSecret); },
     requested:     optional('BILLING_ENABLED', 'false') === 'true',

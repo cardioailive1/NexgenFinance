@@ -63,6 +63,7 @@ app.use('/api/agents',  agentRoutes);
 app.use('/api/trading', tradingRoutes);
 app.use('/api/predict', predictRoutes);
 app.use('/api/billing', billingRoutes);
+app.use('/api/contact', require('./routes/contact'));
 
 // ── Health & readiness endpoints (Render.com health check) ───────────────────
 app.get('/health', (req, res) => res.json({ status: 'ok', ts: new Date().toISOString() }));

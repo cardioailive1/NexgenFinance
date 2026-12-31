@@ -49,7 +49,7 @@
       '<div id="outputContainer"></div>' +
       '<div class="panel" style="margin-top:20px"><div class="panel-title">What\u2019s included in a custom agent build</div><div class="panel-sub">Tailored agent systems from Corverxis Technologies</div>' +
       '<ul class="nx-inc">' + INCLUDED.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>' +
-      '<a class="btn btn-ghost" href="mailto:support@corverxis.com?subject=Custom%20agent%20build">Talk to us</a></div>';
+      '<a class="btn btn-ghost" data-contact="Custom agent build" href="mailto:support@corverxis.com?subject=Custom%20agent%20build">Talk to us</a></div>';
     $('f_subject').value = s.subject; $('f_objective').value = s.objective;
     $('f_subject').oninput = function () { s.subject = this.value; };
     $('f_objective').oninput = function () { s.objective = this.value; };
