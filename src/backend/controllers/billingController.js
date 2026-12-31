@@ -82,11 +82,19 @@ const HANDLED = /^(checkout\.session\.(completed|async_payment_succeeded)|custom
 
 async function webhook(req, res) {
   if (!config.billing.enabled) return res.status(404).end();
+  // Each Stripe endpoint has its own secret; several may be listed, separated by commas.
   let event;
-  try {
-    event = billing.stripe().webhooks.constructEvent(req.rawBody, req.get('stripe-signature'), config.billing.webhookSecret);
-  } catch (err) {
-    logger.warn('Stripe webhook rejected', { error: err.message });
+  let failure = 'No signing secret';
+  for (const secret of config.billing.webhookSecret.split(',').map((s) => s.trim()).filter(Boolean)) {
+    try {
+      event = billing.stripe().webhooks.constructEvent(req.rawBody, req.get('stripe-signature'), secret);
+      break;
+    } catch (err) {
+      failure = err.message;
+    }
+  }
+  if (!event) {
+    logger.warn('Stripe webhook rejected', { error: failure });
     return res.status(400).json({ error: 'Bad signature' });
   }
   try {
