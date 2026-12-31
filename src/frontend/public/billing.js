@@ -35,6 +35,22 @@
       .finally(function () { busy = false; });
   }
 
+  // Keeps the pricing screen up, with no way past it, until there is a plan. The server enforces limits too.
+  function lock(on) {
+    var wall = document.getElementById('upgradeWall');
+    if (!wall) return;
+    if (on) wall.classList.add('on');
+    else if (wall.getAttribute('data-locked')) wall.classList.remove('on');
+    wall.setAttribute('data-locked', on ? '1' : '');
+    document.getElementById('wallClose').style.display = on ? 'none' : '';
+    document.getElementById('wallExit').style.display = on ? 'flex' : 'none';
+    for (var el = wall; el && el !== document.body; el = el.parentElement) {
+      Array.prototype.forEach.call(el.parentElement.children, function (other) {
+        if (other !== el && !/^(toast|nfPolicyModal)$/.test(other.id)) other.inert = on;
+      });
+    }
+  }
+
   function refresh(sync) {
     return fetch('/api/billing/status' + (sync ? '?sync=1' : ''), { credentials: 'include' })
       .then(function (r) { return r.ok ? r.json() : null; })
@@ -42,7 +58,7 @@
         if (!s) return;
         var manage = document.getElementById('billingManage');
         if (manage) manage.style.display = s.canManage ? 'inline-flex' : 'none';
-        if (s.plan !== 'FREE' && window._user) { window._user.plan = s.plan; updateTrialDisplay(window._user); }
+        if (s.plan !== 'FREE' && window._user) { window._user.plan = s.plan; updateTrialDisplay(window._user); lock(false); }
         return s;
       })
       .catch(function () {});
@@ -50,6 +66,7 @@
 
   window.nxBilling = {
     interval: interval,
+    lock: lock,
     subscribe: function (plan) { go('checkout', { plan: plan, interval: every }); },
     manage: function () { go('portal'); },
   };

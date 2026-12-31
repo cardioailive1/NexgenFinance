@@ -410,7 +410,7 @@ a{color:inherit}
 <div class="upgrade-wall" id="upgradeWall">
   <div style="max-width:980px;width:100%;max-height:90vh;overflow-y:auto;padding:8px">
     <div style="text-align:center;margin-bottom:8px">
-      <button onclick="document.getElementById('upgradeWall').classList.remove('on')" style="position:absolute;top:24px;right:24px;width:34px;height:34px;border-radius:8px;background:var(--a2);border:1px solid var(--b2);color:var(--accent);font-size:15px;cursor:pointer">&#x2715;</button>
+      <button id="wallClose" onclick="document.getElementById('upgradeWall').classList.remove('on')" style="position:absolute;top:24px;right:24px;width:34px;height:34px;border-radius:8px;background:var(--a2);border:1px solid var(--b2);color:var(--accent);font-size:15px;cursor:pointer">&#x2715;</button>
       <div style="font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px">Pricing</div>
       <h2 style="font-family:var(--display);font-size:30px;font-weight:800;color:var(--strong);margin-bottom:8px">Choose Your Plan</h2>
       <p style="font-size:13px;color:var(--muted);margin-bottom:32px">Choose a plan to start generating reports.</p>
@@ -464,6 +464,7 @@ a{color:inherit}
 
     <p id="billingNote" style="font-size:11.5px;color:var(--muted);text-align:center;margin-top:18px">Prices in US dollars. Paid plans renew automatically each month or year until you cancel. Cancel any time in Manage billing; access lasts to the end of the period you paid for.</p>
     <div style="text-align:center;margin-top:10px"><button type="button" id="billingManage" class="btn btn-ghost" style="display:none" onclick="nxBilling.manage()">Manage billing</button></div>
+    <div id="wallExit" style="display:none;justify-content:center;gap:8px;margin-top:10px"><button type="button" class="btn btn-ghost" onclick="openPrivacy()">Privacy and terms</button><button type="button" class="btn btn-ghost" onclick="signOut()">Sign out</button></div>
   </div>
 </div>
 <!-- ══════════════════════════════════════════════════════════ -->
@@ -1595,6 +1596,8 @@ window.onSignedIn = function(user) {
   }
 
   updateTrialDisplay(user);
+  // No plan and payment is on: the pricing screen is all there is.
+  if (window.nxBilling) nxBilling.lock(user.plan === 'FREE' && user.trialMax === 0);
   toast('Welcome back, ' + name + ' \u2713');
 };
 
@@ -1766,5 +1769,5 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') closePriva
 <script src="/ibkr.js?v=1"></script>
 <script src="/predict.js?v=4"></script>
 <script src="/home.js?v=6"></script>
-<script src="/billing.js?v=2"></script>
+<script src="/billing.js?v=3"></script>
 </body></html>
