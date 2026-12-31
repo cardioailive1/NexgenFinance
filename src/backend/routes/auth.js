@@ -8,6 +8,7 @@ const logger   = require('../utils/logger');
 const { requireAuth } = require('../middleware/auth');
 const { authLimiter } = require('../middleware/rateLimit');
 const authCtrl = require('../controllers/authController');
+const { callbackFor, siteFor } = require('../utils/site');
 
 router.use(authLimiter);
 
@@ -42,11 +43,11 @@ async function upsertUser(provider, providerId, email, name, avatar) {
   });
 }
 
-async function finishLogin(user, res) {
+async function finishLogin(user, req, res) {
   const tokens = authCtrl.issueTokens(user);
   try { await authCtrl.createSession(user, tokens, { ip: null, headers: {} }); } catch (_) {}
   authCtrl.setCookies(res, tokens);
-  res.redirect(config.frontend.url + '/app');
+  res.redirect(siteFor(req) + '/app');
 }
 
 // ─── GOOGLE ───────────────────────────────────────────────────────────────────
@@ -57,7 +58,7 @@ router.get('/google', (req, res) => {
   stateCookie(res, state);
   const url = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({
     client_id:     config.oauth.google.clientId,
-    redirect_uri:  config.oauth.google.callbackUrl,
+    redirect_uri:  callbackFor(config.oauth.google.callbackUrl, req),
     response_type: 'code',
     scope:         'openid profile email',
     state,
@@ -80,7 +81,7 @@ router.get('/google/callback', async (req, res) => {
         code:          req.query.code,
         client_id:     config.oauth.google.clientId,
         client_secret: config.oauth.google.clientSecret,
-        redirect_uri:  config.oauth.google.callbackUrl,
+        redirect_uri:  callbackFor(config.oauth.google.callbackUrl, req),
         grant_type:    'authorization_code',
       }),
     });
@@ -95,7 +96,7 @@ router.get('/google/callback', async (req, res) => {
     if (!profile.email) return res.redirect('/?error=google_failed');
 
     const user = await upsertUser('google', profile.id, profile.email, profile.name || null, profile.picture || null);
-    await finishLogin(user, res);
+    await finishLogin(user, req, res);
   } catch (err) {
     logger.error('Google callback error', { error: err.message, stack: err.stack });
     res.redirect('/?error=server_error');
@@ -110,7 +111,7 @@ router.get('/github', (req, res) => {
   stateCookie(res, state);
   const url = 'https://github.com/login/oauth/authorize?' + new URLSearchParams({
     client_id:    config.oauth.github.clientId,
-    redirect_uri: config.oauth.github.callbackUrl,
+    redirect_uri: callbackFor(config.oauth.github.callbackUrl, req),
     scope:        'user:email',
     state,
   });
@@ -129,7 +130,7 @@ router.get('/github/callback', async (req, res) => {
         client_id:     config.oauth.github.clientId,
         client_secret: config.oauth.github.clientSecret,
         code:          req.query.code,
-        redirect_uri:  config.oauth.github.callbackUrl,
+        redirect_uri:  callbackFor(config.oauth.github.callbackUrl, req),
       }),
     });
     const tokenData = await tokenRes.json();
@@ -152,7 +153,7 @@ router.get('/github/callback', async (req, res) => {
     if (!email) return res.redirect('/?error=github_failed');
 
     const user = await upsertUser('github', profile.id, email, profile.name || profile.login || null, profile.avatar_url || null);
-    await finishLogin(user, res);
+    await finishLogin(user, req, res);
   } catch (err) {
     logger.error('GitHub callback error', { error: err.message });
     res.redirect('/?error=server_error');
@@ -168,7 +169,7 @@ router.get('/microsoft', (req, res) => {
   stateCookie(res, state);
   const url = `https://login.microsoftonline.com/${tenant}/oauth2/v2.0/authorize?` + new URLSearchParams({
     client_id:     config.oauth.microsoft.clientId,
-    redirect_uri:  config.oauth.microsoft.callbackUrl,
+    redirect_uri:  callbackFor(config.oauth.microsoft.callbackUrl, req),
     response_type: 'code',
     scope:         'openid profile email User.Read',
     state,
@@ -189,7 +190,7 @@ router.get('/microsoft/callback', async (req, res) => {
         client_id:     config.oauth.microsoft.clientId,
         client_secret: config.oauth.microsoft.clientSecret,
         code:          req.query.code,
-        redirect_uri:  config.oauth.microsoft.callbackUrl,
+        redirect_uri:  callbackFor(config.oauth.microsoft.callbackUrl, req),
         grant_type:    'authorization_code',
         scope:         'openid profile email User.Read',
       }),
@@ -205,7 +206,7 @@ router.get('/microsoft/callback', async (req, res) => {
     if (!email) return res.redirect('/?error=microsoft_failed');
 
     const user = await upsertUser('microsoft', profile.id, email, profile.displayName || null, null);
-    await finishLogin(user, res);
+    await finishLogin(user, req, res);
   } catch (err) {
     logger.error('Microsoft callback error', { error: err.message });
     res.redirect('/?error=server_error');

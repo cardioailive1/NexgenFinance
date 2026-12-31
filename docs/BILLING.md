@@ -15,6 +15,7 @@ and the pricing screen (`index.html`, `billing.js`): change both.
    `checkout.session.completed`, `checkout.session.async_payment_succeeded`,
    `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`,
    `invoice.paid`, `invoice.payment_failed`. Copy its signing secret (`whsec_...`).
+   Two endpoints (for example one per domain) work too: put both secrets in `STRIPE_WEBHOOK_SECRET`, separated by a comma.
 3. In Stripe's customer portal settings, turn on cancellation (at period end) and save.
 4. In Render set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BILLING_ENABLED=true`.
 5. Subscribe with test card 4242 4242 4242 4242, any future date and CVC.

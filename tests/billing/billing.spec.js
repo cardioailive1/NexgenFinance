@@ -233,6 +233,14 @@ test('price IDs from the settings are used, checked, and mapped back to the plan
   config.billing.priceIds.STARTER.month = '';
 });
 
+test('two endpoints with their own secrets are both accepted', async () => {
+  config.billing.webhookSecret = 'whsec_test, whsec_second';
+  assert.strictEqual(await event('cus_ann'), 200);
+  assert.strictEqual(await event('cus_ann', 'invoice.paid', 'whsec_second'), 200);
+  assert.strictEqual(await event('cus_ann', 'invoice.paid', 'whsec_other'), 400);
+  config.billing.webhookSecret = 'whsec_test';
+});
+
 test('with billing off nothing changes for paid accounts and payment is closed', async () => {
   config.billing.requested = false;
   user('old', { plan: 'PRO', usageCount: 9999 });

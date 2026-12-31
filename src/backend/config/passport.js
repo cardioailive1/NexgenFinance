@@ -68,7 +68,7 @@ function configurePassport() {
         {
           clientID:          config.oauth.google.clientId,
           clientSecret:      config.oauth.google.clientSecret,
-          callbackURL:       config.oauth.google.callbackUrl,
+          callbackURL:       config.oauth.google.callbackUrl.split(',')[0].trim(),
           passReqToCallback: true,
         },
         function(req, at, rt, profile, done) { return handleOAuthUser('google', profile, done, req); }
@@ -85,7 +85,7 @@ function configurePassport() {
         {
           clientID:          config.oauth.github.clientId,
           clientSecret:      config.oauth.github.clientSecret,
-          callbackURL:       config.oauth.github.callbackUrl,
+          callbackURL:       config.oauth.github.callbackUrl.split(',')[0].trim(),
           passReqToCallback: true,
           scope:             ['user:email'],
         },
@@ -103,7 +103,7 @@ function configurePassport() {
         {
           clientID:          config.oauth.microsoft.clientId,
           clientSecret:      config.oauth.microsoft.clientSecret,
-          callbackURL:       config.oauth.microsoft.callbackUrl,
+          callbackURL:       config.oauth.microsoft.callbackUrl.split(',')[0].trim(),
           tenant:            config.oauth.microsoft.tenantId,
           passReqToCallback: true,
           scope:             ['user.read'],
