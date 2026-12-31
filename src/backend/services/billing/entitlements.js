@@ -30,9 +30,12 @@ async function reserve(userId, { module: mod, team } = {}) {
     await prisma.user.updateMany(args).catch((e) => logger.error('Credit refund failed', { userId, error: e.message }));
   };
 
+  // There is no free plan. FREE means "no subscription"; the old trial only applies while
+  // payment is switched off, so that nobody is locked out with no way to pay.
+  if (plan === 'FREE' && config.billing.enabled) return refuse(402, 'NO_PLAN', 'Choose a plan to generate reports.');
   if (plan === 'FREE') {
     const taken = await prisma.user.updateMany({ where: { id: userId, trialUsed: { lt: user.trialMax } }, data: { trialUsed: { increment: 1 } } });
-    if (!taken.count) return refuse(402, 'TRIAL_EXHAUSTED', 'You have used your free reports. Choose a plan to continue.');
+    if (!taken.count) return refuse(402, 'TRIAL_EXHAUSTED', 'You have used your included reports.');
     return done({ trialsRemaining: Math.max(0, user.trialMax - user.trialUsed - 1) }, undo({ where: { id: userId }, data: { trialUsed: { decrement: 1 } } }));
   }
 

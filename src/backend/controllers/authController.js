@@ -188,6 +188,8 @@ async function me(req, res) {
   try {
     const row = await prisma.user.findUnique({ where: { id: req.user.id } });
     if (row) current = { ...row, plan: effectivePlan(row) };
+    // No free plan once payment is open: show no remaining reports.
+    if (config.billing.enabled && current.plan === 'FREE') current = { ...current, trialUsed: 0, trialMax: 0 };
   } catch (err) {
     logger.warn('Could not refresh account', { error: err.message });
   }

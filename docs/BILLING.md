@@ -2,7 +2,6 @@
 
 | Sales name | Stored as | Monthly | Yearly | Includes |
 | --- | --- | --- | --- | --- |
-| Free | FREE | $0 | | 10 reports, every workspace and agent |
 | Analyst | STARTER | $69 | $690 | Statements, Accounting, Audit, Finance agent; 50 reports a month |
 | Desk | PRO | $199 | $1,990 | Adds Market Analysis, Trading Agent, Market and Trading agents; 300 reports a month |
 | Firm | ENTERPRISE | Sales | | Adds opening live trades and NexGenPredict orders |
@@ -38,7 +37,9 @@ Going live: repeat with the live key and a live webhook. Customers saved in test
 so clear `stripeCustomerId`, `stripeSubscriptionId` and reset `plan` on test accounts first.
 
 ## Behaviour
-- With billing off, paid accounts are unlimited and nothing is gated, as before.
+- There is no free plan. An account without a subscription (stored as FREE) cannot generate reports.
+- With billing off, paid accounts are unlimited, nothing is gated, and other accounts keep the old 10-report allowance
+  so that nobody is locked out with no way to pay.
 - A failed renewal keeps access while Stripe retries; the plan is removed when Stripe cancels or marks it unpaid.
 - Firm is set by hand in the database; Stripe never changes it.
 - Cancel, withdraw, halt and disconnect stay open whatever the plan.

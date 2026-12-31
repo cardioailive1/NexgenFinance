@@ -107,13 +107,21 @@ const sub = (id, customer, priceId, status = 'active') => ({
   items: { data: [{ price: stripeData.prices.find((p) => p.id === priceId), current_period_end: 1800000000 }] },
 });
 
-test('free accounts get exactly their trial, even with parallel requests', async () => {
+test('without a subscription nothing is generated once payment is open', async () => {
+  user('nosub', { trialUsed: 0 });
+  for (const work of [{ module: 'AUDIT' }, { team: 'finance' }]) assert.strictEqual((await entitlements.reserve('nosub', work)).code, 'NO_PLAN');
+  assert.strictEqual(users.get('nosub').trialUsed, 0);
+});
+
+test('while payment is off the old trial still holds, even with parallel requests', async () => {
+  config.billing.requested = false;
   user('free', { trialUsed: 7 });
   const results = await Promise.all(Array.from({ length: 8 }, () => entitlements.reserve('free', { module: 'MARKET' })));
   assert.strictEqual(results.filter((r) => r.ok).length, 3);
   assert.strictEqual(users.get('free').trialUsed, 10);
   await results.find((r) => r.ok).refund();
   assert.strictEqual(users.get('free').trialUsed, 9);
+  config.billing.requested = true;
 });
 
 test('Analyst covers the workspace and Finance agent, 50 a month', async () => {
