@@ -92,6 +92,13 @@ app.get('/api/compliance/status', (req, res) => {
 
 // ── Static frontend ───────────────────────────────────────────────────────────
 const frontendPath = path.join(__dirname, '../frontend/public');
+// "/" is the marketing page; the app lives at /app (every other path falls through to it).
+app.get('/', (req, res) => {
+  // Older links that pointed at the app keep working.
+  if (req.query.billing || req.query.ibkr) return res.redirect(`/app?${new URLSearchParams(req.query)}`);
+  res.setHeader('Cache-Control', 'no-store');
+  return res.sendFile(path.join(frontendPath, 'landing.html'));
+});
 app.use(express.static(frontendPath, {
   maxAge:  config.isProd() ? '1d' : 0,
   etag:    true,

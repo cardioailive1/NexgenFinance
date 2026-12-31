@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NexGen Finance: AI financial analysis by Corverxis Technologies</title>
+<meta name="description" content="Financial statements, accounting, audit support and market analysis, drafted by AI agents in one workspace.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<script>
+(function(){var t;try{t=localStorage.getItem('nx-theme')}catch(e){}
+if(t!=='light'&&t!=='dark')t=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+document.documentElement.setAttribute('data-theme',t);})();
+function toggleTheme(){var r=document.documentElement,t=r.getAttribute('data-theme')==='dark'?'light':'dark';r.setAttribute('data-theme',t);try{localStorage.setItem('nx-theme',t)}catch(e){}}
+</script>
+<script>document.documentElement.classList.add('js')</script>
+<style>
+:root,[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#021830;--bg-solid:#021830;--surface:#06213F;--panel:#0A2B4E;--lift:#0F355C;
+  --glass:rgba(6,33,63,.74);--overlay:rgba(2,24,48,.9);
+  --b:rgba(120,190,230,.11);--b2:rgba(0,212,255,.18);--b3:rgba(0,212,255,.45);
+  --strong:#FFFFFF;--text:#E6F1FA;--dim:#A7C1D8;--muted:#6F93B2;
+  --accent:#00D4FF;--accent2:#4FA3C7;--a2:rgba(0,212,255,.09);--on-accent:#021830;
+  --green:#2FD9A6;--amber:#FFBE4D;--red:#FF6B76;--violet:#A995FF;
+  --shadow:0 18px 50px -26px rgba(0,8,20,.6);--glow:0 0 0 1px rgba(0,212,255,.25),0 10px 34px -10px rgba(0,212,255,.45);
+  --grid:rgba(0,212,255,.055);
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F3F7FB;--bg-solid:#FFFFFF;--surface:#FFFFFF;--panel:#F1F6FA;--lift:#E7F0F7;
+  --glass:rgba(255,255,255,.78);--overlay:rgba(232,240,248,.9);
+  --b:rgba(2,24,48,.09);--b2:rgba(2,24,48,.15);--b3:rgba(0,117,154,.55);
+  --strong:#021830;--text:#0E2036;--dim:#3B5470;--muted:#5A7289;
+  --accent:#00708F;--accent2:#00607C;--a2:rgba(0,160,205,.09);--on-accent:#FFFFFF;
+  --green:#087F5B;--amber:#946000;--red:#C92A39;--violet:#5F44D0;
+  --shadow:0 16px 40px -22px rgba(2,24,48,.28);--glow:0 0 0 1px rgba(0,117,154,.18),0 10px 28px -12px rgba(0,117,154,.45);
+  --grid:rgba(2,24,48,.05);
+}
+:root{
+  --mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Inter',system-ui,sans-serif;--display:'Manrope','Inter',sans-serif;
+  --grad:linear-gradient(135deg,#00D4FF 0%,#2AA9DB 55%,#4E8FC0 100%);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;transition:background-color .25s,color .25s;overflow-x:hidden}
+a{color:inherit;text-decoration:none}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* ── BRAND ── */
+.brand{display:flex;align-items:center;gap:11px}
+.brand-mark{flex-shrink:0;color:#00D4FF;filter:drop-shadow(0 0 10px rgba(0,212,255,.35))}
+[data-theme="light"] .brand-mark{color:#008CB3;filter:none}
+.nav-brand{font-family:var(--display);font-size:16px;font-weight:800;color:var(--strong);letter-spacing:-.3px;line-height:1.15;white-space:nowrap}
+.nav-brand span{color:var(--accent)}
+.brand-sub{font-family:var(--mono);font-size:8px;font-weight:500;color:var(--muted);letter-spacing:3.2px;text-transform:uppercase}
+
+/* ── THEME TOGGLE ── */
+.theme-toggle{position:relative;width:58px;height:30px;border-radius:30px;border:1px solid var(--b2);background:var(--panel);cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:space-between;padding:0 8px;color:var(--muted)}
+.theme-toggle svg{width:13px;height:13px;position:relative;z-index:1}
+.theme-toggle::after{content:'';position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:var(--grad);transition:transform .25s cubic-bezier(.4,0,.2,1)}
+[data-theme="light"] .theme-toggle::after{transform:translateX(28px)}
+[data-theme="dark"] .theme-toggle .i-moon,[data-theme="light"] .theme-toggle .i-sun{color:#021830}
+
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+header{position:sticky;top:0;z-index:20;background:var(--glass);backdrop-filter:blur(18px);border-bottom:1px solid var(--b)}
+header .wrap{display:flex;align-items:center;gap:20px;height:68px}
+nav{display:flex;gap:22px;margin-left:22px;font-size:14px;color:var(--dim)}nav a:hover{color:var(--accent)}
+.actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:12px;font:inherit;font-weight:700;font-size:14px;cursor:pointer;border:1px solid var(--b2);background:var(--surface);color:var(--strong);white-space:nowrap;transition:transform .15s,border-color .2s}
+.btn:hover{transform:translateY(-2px);border-color:var(--accent)}
+.btn.p{background:var(--grad);border-color:transparent;color:#021830;box-shadow:var(--glow)}
+header .btn{padding:9px 15px;font-size:13px}
+h1,h2,h3{font-family:var(--display);color:var(--strong);letter-spacing:-.02em;line-height:1.15}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.band{background:radial-gradient(900px 460px at 85% -60px,var(--a2),transparent 70%),linear-gradient(var(--grid) 1px,transparent 1px) 0 0/44px 44px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/44px 44px}
+.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center;padding-top:80px;padding-bottom:88px}
+h1{font-size:clamp(36px,5.2vw,62px);line-height:1.05;margin:16px 0 20px}h1 span{color:var(--accent)}
+.lead{font-size:18px;color:var(--dim);max-width:560px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;font-size:13px;color:var(--muted)}.facts span::before{content:'\2713';color:var(--green);margin-right:7px}
+section{padding:76px 0}h2{font-size:clamp(26px,3.2vw,38px);margin:10px 0 10px}.sub{color:var(--muted);max-width:640px;margin-bottom:34px}
+.alt{background:var(--panel);border-block:1px solid var(--b)}
+.grid{display:grid;gap:16px}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card,.plan,.step,details{background:var(--surface);border:1px solid var(--b);border-radius:18px;box-shadow:var(--shadow)}
+.card{padding:24px;transition:transform .2s,border-color .2s}.card:hover{transform:translateY(-4px);border-color:var(--b3)}
+.card h3{font-size:17px;margin-bottom:8px}.card p,.step p{font-size:14px;color:var(--dim)}
+.card em{float:right;font-style:normal;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--amber);border:1px solid var(--b2);border-radius:99px;padding:3px 9px}
+.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:var(--a2);border:1px solid var(--b2);color:var(--accent);margin-bottom:16px}.ico svg{width:23px;height:23px}
+.step{padding:22px}.step b{font-family:var(--mono);font-size:12px;color:var(--accent)}.step h3{font-size:16px;margin:8px 0 6px}
+.toggle{display:inline-flex;gap:6px;padding:5px;border-radius:14px;border:1px solid var(--b2);background:var(--surface);margin-bottom:26px}
+.toggle button{font:inherit;font-weight:700;font-size:13px;border:0;border-radius:10px;padding:8px 16px;background:transparent;color:var(--dim);cursor:pointer}
+.toggle button[aria-pressed=true]{background:var(--grad);color:#021830}
+.plan{padding:28px;display:flex;flex-direction:column}.plan.hot{border-color:var(--accent);box-shadow:var(--glow)}
+.plan h3{font-size:19px}.who{font-size:13px;color:var(--muted)}.price{margin:18px 0}.price b{font-family:var(--display);font-size:40px;color:var(--accent)}.price span{font-size:13px;color:var(--muted)}
+.plan ul{list-style:none;margin-bottom:24px;flex:1}.plan li{font-size:13.5px;color:var(--dim);padding:5px 0 5px 24px;position:relative}.plan li::before{content:'\2713';position:absolute;left:0;color:var(--green)}
+.fine{font-size:12.5px;color:var(--muted);margin-top:20px}
+details{padding:18px 22px;margin-bottom:12px}summary{cursor:pointer;font-weight:700;color:var(--strong)}details p{margin-top:10px;color:var(--dim);font-size:14px}
+.final{text-align:center}.final .sub{margin-inline:auto}.final .cta{justify-content:center}
+footer{border-top:1px solid var(--b);padding:36px 0;font-size:13px;color:var(--muted)}footer .links{display:flex;flex-wrap:wrap;gap:8px 22px;margin:14px 0}footer .links a:hover{color:var(--accent)}
+dialog{margin:auto;width:min(400px,calc(100vw - 32px));border:1px solid var(--b2);border-radius:20px;background:var(--surface);color:var(--text);padding:32px 28px;text-align:center;box-shadow:var(--shadow)}
+dialog::backdrop{background:var(--overlay);backdrop-filter:blur(6px)}
+dialog h2{font-size:22px}dialog p{font-size:13.5px;color:var(--muted);margin:6px 0 22px}
+.oauth{display:flex;align-items:center;justify-content:center;gap:12px;padding:13px;border-radius:12px;border:1px solid var(--b2);background:var(--panel);font-weight:600;font-size:14px;color:var(--strong);margin-bottom:10px}.oauth:hover{border-color:var(--accent)}
+.close{position:absolute;top:12px;right:14px;border:0;background:none;color:var(--muted);font-size:20px;cursor:pointer}
+#err{display:none;margin:0 auto;max-width:1140px;padding:10px 24px;color:var(--red);font-size:13.5px}
+.orb{position:relative;width:100%;max-width:440px;aspect-ratio:1;margin:0 auto}.orb svg{width:100%;height:100%;overflow:visible}
+.float{width:100%;height:100%;animation:float 7s ease-in-out infinite}@keyframes float{50%{transform:translateY(-12px)}}
+.spin{transform-origin:200px 200px;animation:spin 24s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.node{position:absolute;display:flex;gap:8px;align-items:center;padding:8px 13px 8px 8px;border-radius:12px;font-size:12.5px;font-weight:700;color:var(--strong);background:var(--surface);border:1px solid var(--b2);box-shadow:var(--shadow);white-space:nowrap;animation:turn 8s ease-in-out infinite}
+.node i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:11px;background:var(--grad);color:#021830}
+@keyframes turn{0%,25%,100%{transform:none}8%,17%{border-color:var(--accent);transform:scale(1.08);box-shadow:var(--glow)}}
+.js .reveal{opacity:0;translate:0 18px;transition:opacity .6s,translate .6s,transform .2s,border-color .2s}.js .reveal.in{opacity:1;translate:0 0}
+@media(max-width:980px){.hero{grid-template-columns:1fr;padding-top:48px}.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:1fr}nav{display:none}}
+@media(max-width:620px){.g4{grid-template-columns:1fr}.brand-sub,header .hide-s{display:none}header .wrap{gap:10px;padding:0 14px}.actions{gap:7px}section{padding:52px 0}.node{font-size:11px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}.js .reveal{opacity:1;translate:0 0}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="/"><svg class="brand-mark" width="34" height="34" viewBox="0 0 64 64" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-width="2.4" d="M32 4 56 18V46L32 60 8 46V18Z" fill="currentColor" fill-opacity=".08"/><path stroke-width="1.5" opacity=".75" d="M32 13 48 22.5V41.5L32 51 16 41.5V22.5ZM32 4V13M56 18 48 22.5M56 46 48 41.5M32 60V51M8 46 16 41.5M8 18 16 22.5"/><path stroke-width="1" opacity=".55" d="M32 21 42 27V37L32 43 22 37V27Z"/><g fill="currentColor" stroke="none"><circle cx="32" cy="4" r="3"/><circle cx="56" cy="18" r="3"/><circle cx="56" cy="46" r="3"/><circle cx="32" cy="60" r="3"/><circle cx="8" cy="46" r="3"/><circle cx="8" cy="18" r="3"/></g><circle cx="32" cy="32" r="5" stroke-width="3"/></svg><div><div class="nav-brand">NexGen <span>Finance</span></div><div class="brand-sub">Corverxis</div></div></a>
+  <nav><a href="#agents">Agents</a><a href="#workspace">Workspace</a><a href="#trading">Trading</a><a href="#pricing">Pricing</a></nav>
+  <div class="actions"><button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Switch between dark and light mode" title="Dark / Light mode"><svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg><svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6 19 19M19 5l-1.4 1.4M6.4 17.6 5 19"/></svg></button><button type="button" class="btn hide-s" data-auth="in" data-signed-out>Sign in</button><button type="button" class="btn p" data-auth="up">Create account</button></div>
+</div></header>
+<div id="err" role="alert"></div>
+<main>
+<div class="band"><div class="wrap hero">
+  <div>
+    <span class="eyebrow">Corverxis Technologies &middot; AI Engineering</span>
+    <h1>Financial intelligence,<br><span>engineered for decisions.</span></h1>
+    <p class="lead">NexGen Finance drafts your statements, supports your audit and analyses your markets. AI agents research, analyse and check the work in one place.</p>
+    <div class="cta"><button type="button" class="btn p" data-auth="up">Create account</button><button type="button" class="btn" data-auth="in" data-signed-out>Sign in</button></div>
+    <div class="facts"><span>Attach your own records</span><span>Export to PDF, Excel, Word and PowerPoint</span><span>Reports encrypted when stored</span></div>
+  </div>
+  <div class="orb" aria-hidden="true"><div class="float"><svg viewBox="0 0 400 400"><defs><radialGradient id="g"><stop offset="0" stop-color="#04D1FE" stop-opacity=".35"/><stop offset="1" stop-color="#04D1FE" stop-opacity="0"/></radialGradient></defs><circle cx="200" cy="200" r="190" fill="url(#g)"/><g class="spin" fill="none" stroke-linejoin="round"><polygon points="200,28 349,114 349,286 200,372 51,286 51,114" stroke="#04D1FE" stroke-width="3.5" fill="rgba(4,209,254,.05)"/><polygon points="200,92 294,146 294,254 200,308 106,254 106,146" stroke="#068FAF" stroke-width="2.5" fill="rgba(4,209,254,.06)"/><path d="M200 28V92M349 114L294 146M349 286L294 254M200 372V308M51 286L106 254M51 114L106 146" stroke="#598DA3" stroke-width="1.3" opacity=".8"/><circle cx="200" cy="28" r="7" fill="#04D1FE"/><circle cx="349" cy="114" r="7" fill="#04D1FE"/><circle cx="349" cy="286" r="7" fill="#04D1FE"/><circle cx="200" cy="372" r="7" fill="#04D1FE"/><circle cx="51" cy="286" r="7" fill="#04D1FE"/><circle cx="51" cy="114" r="7" fill="#04D1FE"/></g><polygon points="200,150 248,177 248,223 200,250 152,223 152,177" fill="none" stroke="#598DA3" stroke-width="2.5"/><circle cx="200" cy="200" r="34" fill="#04D1FE"/><circle cx="200" cy="200" r="14" fill="#021830"/></svg></div><span class="node" style="left:0;top:12%;animation-delay:0s"><i>1</i>Research Agent</span><span class="node" style="right:0;top:28%;animation-delay:2s"><i>2</i>Analysis Agent</span><span class="node" style="right:2%;bottom:12%;animation-delay:4s"><i>3</i>Action Agent</span><span class="node" style="left:0;bottom:26%;animation-delay:6s"><i>4</i>Quality Agent</span></div>
+</div></div>
+
+<section id="agents"><div class="wrap">
+  <span class="eyebrow">AI agents</span><h2>Three specialists on your question</h2>
+  <p class="sub">Each agent team researches, analyses, recommends and quality-checks before you see the result.</p>
+  <div class="grid g3"><article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H5V3z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></div><h3>Financial Analysis Agent</h3><p>Profitability, liquidity, cash flow and accounting treatment.</p></article><article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M8 15l3-4 3 2 5-6"/></svg></div><h3>Market Analysis Agent</h3><p>Market size, competitors, valuation and growth drivers.</p></article><article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v3M7 17v3M17 3v4M17 15v5"/><rect x="5" y="7" width="4" height="10" rx="1"/><rect x="15" y="7" width="4" height="8" rx="1"/></svg></div><h3>Trading Analysis Agent</h3><p>Trends, key levels, scenarios and risk limits.</p></article></div>
+</div></section>
+
+<section class="alt" id="workspace"><div class="wrap">
+  <span class="eyebrow">Finance workspace</span><h2>From records to report</h2>
+  <p class="sub">Pick a report, add your figures or files, and review the draft against your sources.</p>
+  <div class="grid g4"><article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H5V3z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg></div><h3>Financial Statements</h3><p>Income statement, balance sheet, cash flow, equity and annual report.</p></article><article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v18H6a2 2 0 0 1-2-2zM4 19a2 2 0 0 1 2-2h13M9 8h6"/></svg></div><h3>Accounting</h3><p>Journals, ledger, reconciliation, depreciation, payroll and tax provision.</p></article><article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg></div><h3>Audit</h3><p>Risk assessment, internal controls, testing plan, findings and opinion draft.</p></article><article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M8 15l3-4 3 2 5-6"/></svg></div><h3>Market Analysis</h3><p>Valuation, ratios, benchmarking, sector reports and forecasts.</p></article></div>
+  <div class="grid g4" style="margin-top:16px">
+    <div class="step reveal"><b>01</b><h3>Bring your records</h3><p>Type the details or attach up to 5 files.</p></div>
+    <div class="step reveal"><b>02</b><h3>NexGen does the work</h3><p>Choose a report or give the agents a question.</p></div>
+    <div class="step reveal"><b>03</b><h3>Review it</h3><p>Check the draft and figures before relying on them.</p></div>
+    <div class="step reveal"><b>04</b><h3>Share it</h3><p>Download in the format your team uses.</p></div>
+  </div>
+</div></section>
+
+<section id="trading"><div class="wrap">
+  <span class="eyebrow">Markets and trading</span><h2>Research the market, then act carefully</h2>
+  <p class="sub">Forecasting is available in Desk. Live trading and NexGenPredict are for Firm customers and open only where regulatory approval allows.</p>
+  <div class="grid g3"><article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v3M7 17v3M17 3v4M17 15v5"/><rect x="5" y="7" width="4" height="10" rx="1"/><rect x="15" y="7" width="4" height="8" rx="1"/></svg></div><h3>Trading Agent</h3><p>Forecasts for financial, currency and commodity markets, with strategy design.</p></article><article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></div><em>Subject to approval</em><h3>Live Trading</h3><p>Broker-connected trading with risk limits, your approval on each order and a kill switch.</p></article><article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4v16h16"/><path d="M8 15l3-4 3 2 5-6"/></svg></div><em>Not yet public</em><h3>NexGenPredict</h3><p>Yes or No markets on economy, market and company events.</p></article></div>
+</div></section>
+
+<section class="alt" id="pricing"><div class="wrap" style="text-align:center">
+  <span class="eyebrow">Pricing</span><h2>Choose your plan</h2>
+  <div class="toggle" role="group" aria-label="Billing period"><button type="button" data-every="month" aria-pressed="true">Monthly</button><button type="button" data-every="year" aria-pressed="false">Yearly (2 months free)</button></div>
+  <div class="grid g3" style="text-align:left">
+  <article class="plan  reveal"><h3>Analyst</h3><p class="who">For an individual analyst</p><div class="price"><b data-price="analyst">$69</b><span> /user/month</span></div><ul><li>Statements, accounting and audit workspace</li><li>Finance agent</li><li>50 reports a month</li></ul><button type="button" class="btn" data-auth="up">Get Analyst</button></article>
+  <article class="plan hot reveal"><h3>Desk</h3><p class="who">For research and trading desks</p><div class="price"><b data-price="desk">$199</b><span> /user/month</span></div><ul><li>Everything in Analyst</li><li>Market and Trading agents</li><li>Market Analysis and Trading Agent</li><li>300 reports a month</li></ul><button type="button" class="btn p" data-auth="up">Get Desk</button></article>
+  <article class="plan  reveal"><h3>Firm</h3><p class="who">For institutions</p><div class="price"><b>Custom</b><span></span></div><ul><li>Everything in Desk</li><li>Live Trading and NexGenPredict, where approved</li><li>Report volume set in your contract</li></ul><a class="btn" href="mailto:support@corverxis.com?subject=NexGen%20Finance%20Firm%20plan">Contact sales</a></article>
+  </div>
+  <p class="fine">Prices in US dollars. Paid plans renew automatically until you cancel.</p>
+</div></section>
+
+<section><div class="wrap" style="max-width:820px">
+  <span class="eyebrow">Questions</span><h2 style="margin-bottom:24px">Before you start</h2>
+  <details><summary>How do I create an account?</summary><p>Choose Create account and continue with Google, GitHub or Microsoft. Your account is created on first sign-in; you then pick a plan.</p></details>
+  <details><summary>Is the output financial advice?</summary><p>No. Reports and forecasts are AI-drafted decision support. Have a qualified professional review them before you rely on them.</p></details>
+  <details><summary>Can I use my own documents?</summary><p>Yes. Attach up to 5 PDF, Word, Excel, PowerPoint or CSV files to a report.</p></details>
+  <details><summary>Can I cancel?</summary><p>Yes, from Manage billing. You keep access to the end of the period you paid for.</p></details>
+</div></section>
+
+<section class="band final"><div class="wrap"><h2>Put NexGen Finance to work</h2><p class="sub">Create your account and choose a plan in a few minutes.</p><div class="cta"><button type="button" class="btn p" data-auth="up">Create account</button><button type="button" class="btn" data-auth="in" data-signed-out>Sign in</button></div></div></section>
+</main>
+<footer><div class="wrap"><a class="brand" href="/"><svg class="brand-mark" width="34" height="34" viewBox="0 0 64 64" fill="none" stroke="currentColor" aria-hidden="true"><path stroke-width="2.4" d="M32 4 56 18V46L32 60 8 46V18Z" fill="currentColor" fill-opacity=".08"/><path stroke-width="1.5" opacity=".75" d="M32 13 48 22.5V41.5L32 51 16 41.5V22.5ZM32 4V13M56 18 48 22.5M56 46 48 41.5M32 60V51M8 46 16 41.5M8 18 16 22.5"/><path stroke-width="1" opacity=".55" d="M32 21 42 27V37L32 43 22 37V27Z"/><g fill="currentColor" stroke="none"><circle cx="32" cy="4" r="3"/><circle cx="56" cy="18" r="3"/><circle cx="56" cy="46" r="3"/><circle cx="32" cy="60" r="3"/><circle cx="8" cy="46" r="3"/><circle cx="8" cy="18" r="3"/></g><circle cx="32" cy="32" r="5" stroke-width="3"/></svg><div><div class="nav-brand">NexGen <span>Finance</span></div><div class="brand-sub">Corverxis</div></div></a>
+  <div class="links"><a href="https://nexgenaiconsole.com/console" rel="noopener">NexGen AI Console</a><a href="https://nexgenaiconsole.com/product" rel="noopener">NexGen Product</a><a href="https://www.corverxis.com" rel="noopener">Corverxis Technologies</a><a href="/app#privacy">Privacy &amp; Terms</a></div>
+  <p>Trading involves risk of loss. Nothing on this site is investment, legal, tax or accounting advice. &copy; 2026 Corverxis Technologies.</p>
+</div></footer>
+
+<dialog id="auth" aria-labelledby="authTitle">
+  <button type="button" class="close" aria-label="Close">&times;</button>
+  <h2 id="authTitle">Sign in</h2><p id="authText"></p>
+  <a class="oauth" href="/api/auth/google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M44.5 20H24v8.5h11.8C34.7 33.9 29.9 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21c10.5 0 20-7.9 20-21 0-1.3-.2-2.7-.5-4z"/></svg> Continue with Google</a><a class="oauth" href="/api/auth/github"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg> Continue with GitHub</a><a class="oauth" href="/api/auth/microsoft"><svg width="18" height="18" viewBox="0 0 23 23" fill="#00A4EF"><path d="M0 0h11v11H0zm12 0h11v11H12zM0 12h11v11H0zm12 0h11v11H12z"/></svg> Continue with Microsoft</a>
+</dialog>
+<script src="/landing.js?v=1"></script>
+</body>
+</html>
