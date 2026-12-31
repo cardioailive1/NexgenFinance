@@ -184,7 +184,7 @@ a{color:inherit}
 /* ── MODALS / TOAST ── */
 .upgrade-wall{display:none;position:fixed;inset:0;background:var(--overlay);z-index:99998;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(14px)}
 .upgrade-wall.on{display:flex}
-.plan-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.plan-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .plan-card{background:var(--surface);border:1px solid var(--b);border-radius:18px;padding:24px;display:flex;flex-direction:column;box-shadow:var(--shadow)}
 .plan-card.popular{border-color:var(--accent);position:relative;box-shadow:var(--glow)}
 .toast{position:fixed;bottom:20px;right:20px;background:var(--panel);border:1px solid var(--b3);border-radius:12px;padding:12px 18px;font-size:12.5px;color:var(--strong);z-index:999999;opacity:0;transition:opacity .25s;pointer-events:none;max-width:340px;box-shadow:var(--shadow)}
@@ -193,7 +193,7 @@ a{color:inherit}
 @media(max-width:1080px){
   .auth-inner{grid-template-columns:1fr;gap:32px;max-width:680px}
   .signin-card{position:static;grid-row:1}
-  .plan-grid{grid-template-columns:1fr 1fr}
+  .plan-grid{grid-template-columns:repeat(3,1fr)}
 }
 @media(max-width:900px){
   .topbar{flex-wrap:wrap;gap:10px;padding:10px 12px}
@@ -393,11 +393,11 @@ a{color:inherit}
         <div class="hl"><div class="hl-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></div><h3>Algorithmic Trading</h3><p>Strategy builder, backtest analysis, market impact and statistical arbitrage</p></div>
         <div class="hl"><div class="hl-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg></div><h3>High-Frequency Trading</h3><p>HFT strategy, market microstructure and latency infrastructure review</p></div>
       </div>
-      <div class="stats"><div><b>36</b>Report types</div><div><b>10</b>Free reports</div><div><b>SOC 2</b>Aligned controls</div></div>
+      <div class="stats"><div><b>36</b>Report types</div><div><b>3</b>AI agents</div><div><b>SOC 2</b>Aligned controls</div></div>
     </div>
     <div class="signin-card">
       <h2>Sign in to continue</h2>
-      <p>Choose your provider. A free account with 10 reports is created on first sign-in.</p>
+      <p>Choose your provider. Your account is created on first sign-in.</p>
       <a class="oauth" href="/api/auth/google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M44.5 20H24v8.5h11.8C34.7 33.9 29.9 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21c10.5 0 20-7.9 20-21 0-1.3-.2-2.7-.5-4z"/></svg> Continue with Google</a>
       <a class="oauth" href="/api/auth/github"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg> Continue with GitHub</a>
       <a class="oauth" href="/api/auth/microsoft"><svg width="18" height="18" viewBox="0 0 23 23" fill="#00A4EF"><path d="M0 0h11v11H0zm12 0h11v11H12zM0 12h11v11H0zm12 0h11v11H12z"/></svg> Continue with Microsoft</a>
@@ -413,7 +413,7 @@ a{color:inherit}
       <button onclick="document.getElementById('upgradeWall').classList.remove('on')" style="position:absolute;top:24px;right:24px;width:34px;height:34px;border-radius:8px;background:var(--a2);border:1px solid var(--b2);color:var(--accent);font-size:15px;cursor:pointer">&#x2715;</button>
       <div style="font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px">Pricing</div>
       <h2 style="font-family:var(--display);font-size:30px;font-weight:800;color:var(--strong);margin-bottom:8px">Choose Your Plan</h2>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:32px">Start free. Upgrade when you need more.</p>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:32px">Choose a plan to start generating reports.</p>
     </div>
 
     <div style="display:flex;justify-content:center;gap:8px;margin-bottom:20px">
@@ -422,17 +422,6 @@ a{color:inherit}
     </div>
 
     <div class="plan-grid">
-
-      <div class="plan-card">
-        <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Free</div>
-        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px"><span>$0</span><span style="font-size:11px;font-weight:400;color:var(--muted)"></span></div>
-        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">no credit card</div>
-        <ul style="list-style:none;display:flex;flex-direction:column;gap:9px;margin-bottom:18px;flex:1">
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>10 reports to try every workspace and agent</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>No time limit</li>
-        </ul>
-        <button onclick="document.getElementById('upgradeWall').classList.remove('on')" class="btn btn-ghost" style="width:100%;justify-content:center">Keep using Free</button>
-      </div>
 
       <div class="plan-card">
         <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Analyst</div>
@@ -1616,14 +1605,16 @@ window.updateTrialDisplay = function(userOrRemaining) {
   var remaining, plan;
   if (typeof userOrRemaining === 'object') {
     plan      = userOrRemaining.plan;
-    remaining = Math.max(0, (userOrRemaining.trialMax || 10) - (userOrRemaining.trialUsed || 0));
+    remaining = Math.max(0, (userOrRemaining.trialMax ?? 10) - (userOrRemaining.trialUsed || 0));
   } else {
     plan      = _user ? _user.plan : 'FREE';
     remaining = userOrRemaining;
   }
 
   if (plan === 'FREE') {
-    el.textContent = remaining + ' free report' + (remaining !== 1 ? 's' : '') + ' left';
+    el.textContent = _user && _user.trialMax === 0 ? 'Choose a plan' : remaining + ' report' + (remaining !== 1 ? 's' : '') + ' left';
+    el.style.cursor = 'pointer';
+    el.onclick = function(){ document.getElementById('upgradeWall').classList.add('on'); };
     el.style.display = 'inline-block';
     if (remaining <= 3) {
       el.style.borderColor = remaining === 0 ? 'rgba(255,92,92,.4)' : 'rgba(255,184,48,.4)';
