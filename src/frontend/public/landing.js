@@ -21,7 +21,7 @@
       var year = every.getAttribute('data-every') === 'year';
       document.querySelectorAll('[data-every]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === every)); });
       document.querySelectorAll('[data-price]').forEach(function (p) {
-        p.textContent = { analyst: ['$69', '$690'], desk: ['$199', '$1,990'] }[p.getAttribute('data-price')][year ? 1 : 0];
+        p.textContent = { analyst: ['$69', '$690'], pro: ['$199', '$1,990'] }[p.getAttribute('data-price')][year ? 1 : 0];
         p.nextElementSibling.textContent = year ? ' /user/year' : ' /user/month';
       });
     }

@@ -42,7 +42,7 @@ async function reserve(userId, { module: mod, team } = {}) {
   if (!config.billing.enabled) return done(); // until billing is switched on, paid accounts are unlimited
 
   const covered = team ? !rules.teams || rules.teams.includes(team) : !rules.modules || rules.modules.includes(mod);
-  if (!covered) return refuse(402, 'PLAN_REQUIRED', `This is not in the ${rules.name} plan. Upgrade to Desk to use it.`);
+  if (!covered) return refuse(402, 'PLAN_REQUIRED', `This is not in the ${rules.name} plan. Upgrade to Pro to use it.`);
   if (!rules.monthlyReports) return done();
 
   const now = month();

@@ -1,7 +1,7 @@
 /* Plans and payment. Card details are entered on Stripe's pages, never here. */
 (function () {
   'use strict';
-  var PRICES = { analyst: { month: '$69', year: '$690' }, desk: { month: '$199', year: '$1,990' } };
+  var PRICES = { analyst: { month: '$69', year: '$690' }, pro: { month: '$199', year: '$1,990' } };
   var every = 'month', busy = false;
   // Read now: the app tidies the address as soon as it starts.
   var back = new URLSearchParams(window.location.search).get('billing');

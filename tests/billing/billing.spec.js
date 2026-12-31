@@ -140,10 +140,10 @@ test('Analyst covers the workspace and Finance agent, 50 a month', async () => {
   assert.strictEqual(users.get('ana').usageCount, 1);
 });
 
-test('Desk has every agent and 300 a month; Firm and owners are not counted', async () => {
-  user('desk', { plan: 'PRO', usageMonth: entitlements.month(), usageCount: 299 });
-  assert.ok((await entitlements.reserve('desk', { team: 'trading' })).ok);
-  assert.strictEqual((await entitlements.reserve('desk', { module: 'MARKET' })).code, 'MONTHLY_LIMIT');
+test('Pro has every agent and 300 a month; Firm and owners are not counted', async () => {
+  user('pro', { plan: 'PRO', usageMonth: entitlements.month(), usageCount: 299 });
+  assert.ok((await entitlements.reserve('pro', { team: 'trading' })).ok);
+  assert.strictEqual((await entitlements.reserve('pro', { module: 'MARKET' })).code, 'MONTHLY_LIMIT');
   user('firm', { plan: 'ENTERPRISE', usageCount: 9999 });
   assert.ok((await entitlements.reserve('firm', { module: 'TRADING' })).ok);
   user('boss');
@@ -151,20 +151,20 @@ test('Desk has every agent and 300 a month; Firm and owners are not counted', as
 });
 
 test('only Firm can open new trades', async () => {
-  for (const [id, code] of [['desk', 402], ['ana', 402], ['free', 402], ['firm', 200], ['boss', 200]]) {
+  for (const [id, code] of [['pro', 402], ['ana', 402], ['free', 402], ['firm', 200], ['boss', 200]]) {
     assert.strictEqual((await post(id, '/trade')).code, code, id);
   }
 });
 
 test('checkout creates the price once and never a second subscription', async () => {
   user('ann');
-  assert.strictEqual((await post('ann', '/api/billing/checkout', { plan: 'desk', interval: 'month' }, {})).code, 403);
-  for (const bad of [{ plan: 'firm', interval: 'month' }, { plan: '__proto__', interval: 'month' }, { plan: 'desk', interval: 'week' }]) {
+  assert.strictEqual((await post('ann', '/api/billing/checkout', { plan: 'pro', interval: 'month' }, {})).code, 403);
+  for (const bad of [{ plan: 'firm', interval: 'month' }, { plan: '__proto__', interval: 'month' }, { plan: 'pro', interval: 'week' }]) {
     assert.strictEqual((await post('ann', '/api/billing/checkout', bad)).code, 400);
   }
-  const first = await post('ann', '/api/billing/checkout', { plan: 'desk', interval: 'month' });
+  const first = await post('ann', '/api/billing/checkout', { plan: 'pro', interval: 'month' });
   assert.strictEqual(first.body.url, 'https://checkout.stripe.example/s');
-  await post('ann', '/api/billing/checkout', { plan: 'desk', interval: 'month' });
+  await post('ann', '/api/billing/checkout', { plan: 'pro', interval: 'month' });
   assert.strictEqual(stripeData.prices.length, 1);
   assert.strictEqual(stripeData.prices[0].unit_amount, 19900);
   assert.strictEqual(stripeData.customers, 1);
@@ -238,6 +238,6 @@ test('with billing off nothing changes for paid accounts and payment is closed',
   user('old', { plan: 'PRO', usageCount: 9999 });
   assert.ok((await entitlements.reserve('old', { module: 'MARKET' })).ok);
   assert.strictEqual((await post('old', '/trade')).code, 200);
-  assert.strictEqual((await post('old', '/api/billing/checkout', { plan: 'desk', interval: 'month' })).code, 503);
+  assert.strictEqual((await post('old', '/api/billing/checkout', { plan: 'pro', interval: 'month' })).code, 503);
   config.billing.requested = true;
 });
