@@ -20,7 +20,20 @@ and the pricing screen (`index.html`, `billing.js`): change both.
 4. In Render set `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `BILLING_ENABLED=true`.
 5. Subscribe with test card 4242 4242 4242 4242, any future date and CVC.
 
-Products and prices are created on the first checkout. After that, plan switching can be turned on in the portal settings.
+### Prices
+Create two products in Stripe (Analyst, Desk), each with a recurring monthly and yearly USD price, and put the
+price IDs (`price_...`, not `prod_...`) in Render:
+
+| Render key | Stripe price |
+| --- | --- |
+| `STRIPE_PRICE_ANALYST_MONTHLY` | $69 per month |
+| `STRIPE_PRICE_ANALYST_YEARLY` | $690 per year |
+| `STRIPE_PRICE_DESK_MONTHLY` | $199 per month |
+| `STRIPE_PRICE_DESK_YEARLY` | $1,990 per year |
+
+The amounts must match the pricing screen or checkout is refused. Test and live mode have different IDs.
+A blank one is created by the app. If you replace an ID, people still paying the old price keep their plan,
+but the app no longer tracks plan changes for them until the price is recognised again.
 Going live: repeat with the live key and a live webhook. Customers saved in test mode do not exist in live mode,
 so clear `stripeCustomerId`, `stripeSubscriptionId` and reset `plan` on test accounts first.
 

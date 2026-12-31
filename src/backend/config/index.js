@@ -119,6 +119,11 @@ const config = {
     webhookSecret: optional('STRIPE_WEBHOOK_SECRET', ''),
     compEmails:    optional('BILLING_COMP_EMAILS', '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
     apiHost:       {}, // tests point this at a stand-in
+    // Price IDs made in the Stripe dashboard. Any left blank is created by the app.
+    priceIds: {
+      STARTER: { month: optional('STRIPE_PRICE_ANALYST_MONTHLY', ''), year: optional('STRIPE_PRICE_ANALYST_YEARLY', '') },
+      PRO:     { month: optional('STRIPE_PRICE_DESK_MONTHLY', ''),    year: optional('STRIPE_PRICE_DESK_YEARLY', '') },
+    },
   },
 
   nexgen: {

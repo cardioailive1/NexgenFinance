@@ -60,6 +60,7 @@ const fakeStripe = http.createServer((req, res) => {
       stripeData.prices.push(price);
       return send(200, price);
     }
+    if (p.startsWith('/v1/prices/')) { const x = stripeData.prices.find((y) => y.id === p.split('/').pop()); return x ? send(200, x) : send(404, { error: { type: 'invalid_request_error', code: 'resource_missing', message: 'no' } }); }
     if (p.startsWith('/v1/products/')) return stripeData.products.has(p.split('/').pop()) ? send(200, { id: p.split('/').pop() }) : send(404, { error: { type: 'invalid_request_error', code: 'resource_missing', message: 'no' } });
     if (p === '/v1/products') { stripeData.products.add(form.id); return send(200, { id: form.id }); }
     if (p === '/v1/customers') { stripeData.customers += 1; return send(200, { id: `cus_${form['metadata[userId]']}` }); }
@@ -203,6 +204,25 @@ test('cancelling everything stops billing, and a Stripe failure is reported', as
   assert.strictEqual(await event('cus_ann'), 500); // Stripe will retry
   assert.strictEqual((await post('ann', '/api/billing/portal')).code, 502);
   stripeData.down = false;
+});
+
+test('price IDs from the settings are used, checked, and mapped back to the plan', async () => {
+  stripeData.prices.push({ id: 'price_mine', unit_amount: 6900, currency: 'usd', active: true, recurring: { interval: 'month' }, metadata: {} });
+  stripeData.prices.push({ id: 'price_wrong', unit_amount: 100, currency: 'usd', active: true, recurring: { interval: 'month' }, metadata: {} });
+  config.billing.priceIds.STARTER.month = 'price_mine';
+  assert.strictEqual(await billing.priceFor('STARTER', 'month'), 'price_mine');
+  config.billing.priceIds.PRO.month = 'price_wrong';
+  await assert.rejects(billing.priceFor('PRO', 'month'), /must be active/);
+  config.billing.priceIds.PRO.month = '';
+
+  user('cy', { stripeCustomerId: 'cus_cy' });
+  stripeData.subs.push(sub('sub_cy', 'cus_cy', 'price_mine'));
+  await event('cus_cy');
+  assert.strictEqual(users.get('cy').plan, 'STARTER');
+  config.billing.priceIds.STARTER.month = 'price_new'; // ID replaced in the settings
+  await event('cus_cy');
+  assert.strictEqual(users.get('cy').plan, 'STARTER', 'a paying customer is never downgraded');
+  config.billing.priceIds.STARTER.month = '';
 });
 
 test('with billing off nothing changes for paid accounts and payment is closed', async () => {

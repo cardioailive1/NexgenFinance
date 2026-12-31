@@ -19,6 +19,16 @@ async function priceFor(plan, interval) {
   const s = stripe();
   const key = lookupKey(plan, interval);
   const amount = PLANS[plan].prices[interval];
+
+  const chosen = config.billing.priceIds[plan][interval].trim();
+  if (chosen) {
+    const price = await s.prices.retrieve(chosen);
+    // Never charge something other than what the pricing screen shows.
+    if (!price.active || price.currency !== 'usd' || price.unit_amount !== amount || price.recurring?.interval !== interval) {
+      throw new Error(`Stripe price ${chosen} must be active, ${amount / 100} USD per ${interval}`);
+    }
+    return price.id;
+  }
   const found = (await s.prices.list({ lookup_keys: [key], active: true, limit: 1 })).data[0];
   if (found && found.unit_amount === amount && found.currency === 'usd') return found.id;
 
@@ -35,6 +45,13 @@ async function priceFor(plan, interval) {
     metadata: { nx_plan: plan }, // survives price changes, which move the lookup key
   });
   return price.id;
+}
+
+/** Which plan a subscription's price belongs to. */
+function planForPrice(price) {
+  if (!price) return undefined;
+  const set = Object.entries(config.billing.priceIds).find(([, ids]) => Object.values(ids).some((id) => id.trim() === price.id));
+  return set ? set[0] : price.metadata?.nx_plan;
 }
 
 /** The Stripe customer for a user, remembered on the account. */
@@ -59,9 +76,10 @@ async function subscriptions(customerId) {
 async function sync(customerId) {
   const user = await prisma.user.findFirst({ where: { stripeCustomerId: customerId } });
   if (!user) return null;
-  const planOf = (s) => s.items.data[0]?.price?.metadata?.nx_plan;
-  const live = (await subscriptions(customerId))
-    .filter((s) => LIVE.includes(s.status) && PLANS[planOf(s)]?.prices)
+  const planOf = (s) => planForPrice(s.items.data[0]?.price);
+  const paying = (await subscriptions(customerId)).filter((s) => LIVE.includes(s.status));
+  const live = paying
+    .filter((s) => PLANS[planOf(s)]?.prices)
     .sort((a, b) => PLANS[planOf(b)].prices.month - PLANS[planOf(a)].prices.month)[0];
 
   let data = null;
@@ -72,6 +90,9 @@ async function sync(customerId) {
       currentPeriodEnd: end ? new Date(end * 1000) : null, cancelAtPeriodEnd: Boolean(live.cancel_at_period_end || live.cancel_at),
       ...(user.plan === 'ENTERPRISE' ? {} : { plan: planOf(live) }), // Firm is set by hand
     };
+  } else if (paying.length) {
+    // Someone is paying for a price this app does not recognise (e.g. a replaced price ID): never downgrade them.
+    logger.warn('Unrecognised Stripe price; plan left unchanged', { userId: user.id, price: paying[0].items.data[0]?.price?.id });
   } else if (user.stripeSubscriptionId) {
     // Only take away what Stripe gave.
     data = {
