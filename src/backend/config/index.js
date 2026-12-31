@@ -122,7 +122,7 @@ const config = {
     // Price IDs made in the Stripe dashboard. Any left blank is created by the app.
     priceIds: {
       STARTER: { month: optional('STRIPE_PRICE_ANALYST_MONTHLY', ''), year: optional('STRIPE_PRICE_ANALYST_YEARLY', '') },
-      PRO:     { month: optional('STRIPE_PRICE_DESK_MONTHLY', ''),    year: optional('STRIPE_PRICE_DESK_YEARLY', '') },
+      PRO:     { month: optional('STRIPE_PRICE_PRO_MONTHLY', optional('STRIPE_PRICE_DESK_MONTHLY', '')),    year: optional('STRIPE_PRICE_PRO_YEARLY', optional('STRIPE_PRICE_DESK_YEARLY', '')) },
     },
   },
 

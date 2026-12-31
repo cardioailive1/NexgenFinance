@@ -3,7 +3,7 @@
 | Sales name | Stored as | Monthly | Yearly | Includes |
 | --- | --- | --- | --- | --- |
 | Analyst | STARTER | $69 | $690 | Statements, Accounting, Audit, Finance agent; 50 reports a month |
-| Desk | PRO | $199 | $1,990 | Adds Market Analysis, Trading Agent, Market and Trading agents; 300 reports a month |
+| Pro | PRO | $199 | $1,990 | Adds Market Analysis, Trading Agent, Market and Trading agents; 300 reports a month |
 | Firm | ENTERPRISE | Sales | | Adds opening live trades and NexGenPredict orders |
 
 Months are calendar months in UTC. Prices and limits are in `src/backend/services/billing/plans.js`
@@ -20,15 +20,15 @@ and the pricing screen (`index.html`, `billing.js`): change both.
 5. Subscribe with test card 4242 4242 4242 4242, any future date and CVC.
 
 ### Prices
-Create two products in Stripe (Analyst, Desk), each with a recurring monthly and yearly USD price, and put the
+Create two products in Stripe (Analyst, Pro), each with a recurring monthly and yearly USD price, and put the
 price IDs (`price_...`, not `prod_...`) in Render:
 
 | Render key | Stripe price |
 | --- | --- |
 | `STRIPE_PRICE_ANALYST_MONTHLY` | $69 per month |
 | `STRIPE_PRICE_ANALYST_YEARLY` | $690 per year |
-| `STRIPE_PRICE_DESK_MONTHLY` | $199 per month |
-| `STRIPE_PRICE_DESK_YEARLY` | $1,990 per year |
+| `STRIPE_PRICE_PRO_MONTHLY` | $199 per month |
+| `STRIPE_PRICE_PRO_YEARLY` | $1,990 per year |
 
 The amounts must match the pricing screen or checkout is refused. Test and live mode have different IDs.
 A blank one is created by the app. If you replace an ID, people still paying the old price keep their plan,

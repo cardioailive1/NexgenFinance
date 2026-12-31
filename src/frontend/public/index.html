@@ -436,8 +436,8 @@ a{color:inherit}
       </div>
 
       <div class="plan-card popular">
-        <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Desk</div>
-        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px"><span data-price="desk">$199</span><span style="font-size:11px;font-weight:400;color:var(--muted)" data-unit> /user/mo</span></div>
+        <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Pro</div>
+        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px"><span data-price="pro">$199</span><span style="font-size:11px;font-weight:400;color:var(--muted)" data-unit> /user/mo</span></div>
         <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">one user</div>
         <ul style="list-style:none;display:flex;flex-direction:column;gap:9px;margin-bottom:18px;flex:1">
           <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Everything in Analyst</li>
@@ -445,7 +445,7 @@ a{color:inherit}
           <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Market Analysis and Trading Agent</li>
           <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>300 reports a month</li>
         </ul>
-        <button onclick="nxBilling.subscribe('desk')" class="btn btn-primary" style="width:100%;justify-content:center">Subscribe</button>
+        <button onclick="nxBilling.subscribe('pro')" class="btn btn-primary" style="width:100%;justify-content:center">Subscribe</button>
       </div>
 
       <div class="plan-card">
@@ -453,7 +453,7 @@ a{color:inherit}
         <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px"><span>Custom</span><span style="font-size:11px;font-weight:400;color:var(--muted)"></span></div>
         <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">annual contract</div>
         <ul style="list-style:none;display:flex;flex-direction:column;gap:9px;margin-bottom:18px;flex:1">
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Everything in Desk</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Everything in Pro</li>
           <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Live Trading and NexGenPredict, where approved</li>
           <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Report volume set in your contract</li>
         </ul>
@@ -1623,7 +1623,7 @@ window.updateTrialDisplay = function(userOrRemaining) {
       el.style.background  = remaining === 0 ? 'rgba(255,92,92,.08)' : 'rgba(255,184,48,.08)';
     }
   } else {
-    el.textContent = ({ STARTER: 'Analyst', PRO: 'Desk', ENTERPRISE: 'Firm' }[plan] || plan) + ' plan';
+    el.textContent = ({ STARTER: 'Analyst', PRO: 'Pro', ENTERPRISE: 'Firm' }[plan] || plan) + ' plan';
     el.style.display    = 'inline-block';
     el.style.color      = 'var(--green)';
     el.style.borderColor = 'rgba(0,200,150,.3)';
@@ -1766,5 +1766,5 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') closePriva
 <script src="/ibkr.js?v=1"></script>
 <script src="/predict.js?v=4"></script>
 <script src="/home.js?v=6"></script>
-<script src="/billing.js?v=1"></script>
+<script src="/billing.js?v=2"></script>
 </body></html>
