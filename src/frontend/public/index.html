@@ -401,7 +401,7 @@ a{color:inherit}
       <a class="oauth" href="/api/auth/google"><svg width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M44.5 20H24v8.5h11.8C34.7 33.9 29.9 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 5.1 29.6 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21c10.5 0 20-7.9 20-21 0-1.3-.2-2.7-.5-4z"/></svg> Continue with Google</a>
       <a class="oauth" href="/api/auth/github"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg> Continue with GitHub</a>
       <a class="oauth" href="/api/auth/microsoft"><svg width="18" height="18" viewBox="0 0 23 23" fill="#00A4EF"><path d="M0 0h11v11H0zm12 0h11v11H12zM0 12h11v11H0zm12 0h11v11H12z"/></svg> Continue with Microsoft</a>
-      <div class="signin-foot">SOC 2 &bull; GDPR &bull; CCPA &middot; No credit card required<br><button type="button" onclick="openPrivacy()">Privacy &amp; Terms</button></div>
+      <div class="signin-foot">SOC 2 &bull; GDPR &bull; CCPA<br><button type="button" onclick="openPrivacy()">Privacy &amp; Terms</button></div>
     </div>
   </div>
 </div>
@@ -1532,6 +1532,7 @@ function toast(msg){
 // Init on load
 document.addEventListener('DOMContentLoaded', function(){
   setModule('statements');
+  if (window.location.hash === '#privacy') setTimeout(function(){ openPrivacy(); }, 0);
   // Check auth in background — app is always visible
   checkAuth();
 });
@@ -1649,11 +1650,7 @@ window.signOut = async function() {
   var trialEl = document.getElementById('trialCountNav');
   if (trialEl) trialEl.style.display = 'none';
 
-  // Show auth wall
-  var wall = document.getElementById('authWall');
-  if (wall) wall.style.display = 'flex';
-
-  toast('Signed out successfully');
+  window.location.assign('/'); // back to the marketing page
 };
 
 // Refresh access token silently using refresh token cookie

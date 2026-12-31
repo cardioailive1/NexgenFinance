@@ -218,7 +218,7 @@ async function oauthCallback(req, res) {
 
     setCookies(res, tokens);
     logger.info('OAuth login success, redirecting to app', { userId: req.user.id });
-    res.redirect(`${config.frontend.url}/`);
+    res.redirect(`${config.frontend.url}/app`);
   } catch (err) {
     logger.error('OAuth callback error', { error: err.message, stack: err.stack });
     res.redirect(`${config.frontend.url}/?error=server_error`);

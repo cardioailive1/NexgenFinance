@@ -46,7 +46,7 @@ async function finishLogin(user, res) {
   const tokens = authCtrl.issueTokens(user);
   try { await authCtrl.createSession(user, tokens, { ip: null, headers: {} }); } catch (_) {}
   authCtrl.setCookies(res, tokens);
-  res.redirect(config.frontend.url + '/');
+  res.redirect(config.frontend.url + '/app');
 }
 
 // ─── GOOGLE ───────────────────────────────────────────────────────────────────

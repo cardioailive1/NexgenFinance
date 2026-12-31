@@ -37,7 +37,7 @@ const status = wrap(async (req, res) => {
 });
 
 async function portalUrl(customerId) {
-  return (await billing.stripe().billingPortal.sessions.create({ customer: customerId, return_url: `${home()}/?billing=return` })).url;
+  return (await billing.stripe().billingPortal.sessions.create({ customer: customerId, return_url: `${home()}/app?billing=return` })).url;
 }
 
 const checkout = wrap(async (req, res) => {
@@ -61,8 +61,8 @@ const checkout = wrap(async (req, res) => {
     line_items: [{ price: await billing.priceFor(plan, interval), quantity: 1 }],
     subscription_data: { metadata: { userId: user.id } },
     allow_promotion_codes: true, // for founding-customer discounts
-    success_url: `${home()}/?billing=success`,
-    cancel_url: `${home()}/?billing=cancelled`,
+    success_url: `${home()}/app?billing=success`,
+    cancel_url: `${home()}/app?billing=cancelled`,
   });
   await auditService.log({
     userId: user.id, action: 'PLAN_UPGRADE', resource: 'billing:checkout', outcome: 'success',

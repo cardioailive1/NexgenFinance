@@ -76,7 +76,7 @@ async function callback(req, res) {
   } catch (err) {
     logger.error('IBKR connect failed', { userId: req.user.id, error: err.message });
   }
-  res.redirect(`/?ibkr=${result}`);
+  res.redirect(`/app?ibkr=${result}`);
 }
 
 const setLimits = handle(async (req) => {
