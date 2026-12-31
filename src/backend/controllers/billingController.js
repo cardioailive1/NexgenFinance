@@ -4,10 +4,10 @@ const config = require('../config');
 const logger = require('../utils/logger');
 const auditService = require('../services/auditService');
 const billing = require('../services/billing/stripe');
+const { siteFor } = require('../utils/site');
 const { effectivePlan, month } = require('../services/billing/entitlements');
 const { PLANS, SELLABLE } = require('../services/billing/plans');
 
-const home = () => config.frontend.url.replace(/\/$/, '');
 const off = (res) => res.status(503).json({ error: 'Online payment is not open yet. Email support@corverxis.com.' });
 
 const wrap = (fn) => async (req, res) => {
@@ -36,8 +36,8 @@ const status = wrap(async (req, res) => {
   });
 });
 
-async function portalUrl(customerId) {
-  return (await billing.stripe().billingPortal.sessions.create({ customer: customerId, return_url: `${home()}/app?billing=return` })).url;
+async function portalUrl(customerId, req) {
+  return (await billing.stripe().billingPortal.sessions.create({ customer: customerId, return_url: `${siteFor(req)}/app?billing=return` })).url;
 }
 
 const checkout = wrap(async (req, res) => {
@@ -52,7 +52,7 @@ const checkout = wrap(async (req, res) => {
   const customer = await billing.customerFor(user);
   // Never sell a second subscription: plan changes go through the billing portal.
   const current = await billing.subscriptions(customer);
-  if (current.some((s) => billing.LIVE.includes(s.status) || s.status === 'unpaid')) return res.json({ url: await portalUrl(customer), portal: true });
+  if (current.some((s) => billing.LIVE.includes(s.status) || s.status === 'unpaid')) return res.json({ url: await portalUrl(customer, req), portal: true });
 
   const session = await billing.stripe().checkout.sessions.create({
     mode: 'subscription',
@@ -61,8 +61,8 @@ const checkout = wrap(async (req, res) => {
     line_items: [{ price: await billing.priceFor(plan, interval), quantity: 1 }],
     subscription_data: { metadata: { userId: user.id } },
     allow_promotion_codes: true, // for founding-customer discounts
-    success_url: `${home()}/app?billing=success`,
-    cancel_url: `${home()}/app?billing=cancelled`,
+    success_url: `${siteFor(req)}/app?billing=success`,
+    cancel_url: `${siteFor(req)}/app?billing=cancelled`,
   });
   await auditService.log({
     userId: user.id, action: 'PLAN_UPGRADE', resource: 'billing:checkout', outcome: 'success',
@@ -75,7 +75,7 @@ const portal = wrap(async (req, res) => {
   if (!config.billing.enabled) return off(res);
   const user = await account(req);
   if (!user?.stripeCustomerId) return res.status(404).json({ error: 'You have no billing account yet.' });
-  res.json({ url: await portalUrl(user.stripeCustomerId) });
+  res.json({ url: await portalUrl(user.stripeCustomerId, req) });
 });
 
 const HANDLED = /^(checkout\.session\.(completed|async_payment_succeeded)|customer\.subscription\.|invoice\.(paid|payment_failed))/;
