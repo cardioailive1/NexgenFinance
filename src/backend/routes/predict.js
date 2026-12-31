@@ -5,6 +5,8 @@ const c = require('../controllers/predictController');
 const r = require('../controllers/predictComplianceController');
 const v = require('../controllers/predictRevenueController');
 
+const { requireTrading } = require('../services/billing/entitlements');
+
 const router = express.Router();
 // Server-to-server: no sign-in or page header; the signature is the proof.
 router.post('/webhooks/provider', r.webhook);
@@ -19,7 +21,7 @@ router.get('/status', c.status);
 router.get('/markets', c.markets);
 router.get('/markets/:id', c.detail);
 router.get('/portfolio', c.portfolio);
-router.post('/orders', c.order);
+router.post('/orders', requireTrading, c.order);
 router.post('/orders/:id/cancel', c.cancel);
 router.post('/admin/markets', c.create);
 router.post('/admin/markets/:id/settle', c.settle);
@@ -30,7 +32,7 @@ router.get('/daily', r.daily);
 // Test and live modes.
 router.post('/identity', r.verify);
 router.post('/disclosures', r.accept);
-router.post('/deposits', r.deposit);
+router.post('/deposits', requireTrading, r.deposit);
 router.post('/withdrawals', r.withdraw);
 router.post('/protection', r.protect);
 router.get('/admin/compliance', r.overview);

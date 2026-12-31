@@ -18,6 +18,7 @@ enum Role {
 
 enum Plan {
   FREE
+  STARTER // sold as Analyst; PRO is Desk, ENTERPRISE is Firm
   PRO
   ENTERPRISE
 }
@@ -78,6 +79,15 @@ model User {
   trialUsed    Int       @default(0)
   trialMax     Int       @default(10)
   reportsTotal Int       @default(0)
+  usageMonth   String?   // YYYY-MM that usageCount belongs to
+  usageCount   Int       @default(0)
+
+  // Stripe subscription (no card data is stored here)
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  subscriptionStatus   String?
+  currentPeriodEnd     DateTime?
+  cancelAtPeriodEnd    Boolean   @default(false)
 
   // Compliance & privacy
   consentGdpr       Boolean   @default(false)
@@ -110,6 +120,7 @@ model User {
   @@unique([provider, providerId])
   @@index([email])
   @@index([createdAt])
+  @@index([stripeCustomerId])
   @@map("users")
 }
 

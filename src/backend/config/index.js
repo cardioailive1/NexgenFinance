@@ -111,6 +111,21 @@ const config = {
     timeoutMs: parseInt(optional('BRAVE_TIMEOUT_MS', '15000'), 10),
   },
 
+  // Stripe subscriptions. Off unless switched on AND both keys are present.
+  billing: {
+    get enabled() { return this.requested && Boolean(this.secretKey && this.webhookSecret); },
+    requested:     optional('BILLING_ENABLED', 'false') === 'true',
+    secretKey:     optional('STRIPE_SECRET_KEY', ''),
+    webhookSecret: optional('STRIPE_WEBHOOK_SECRET', ''),
+    compEmails:    optional('BILLING_COMP_EMAILS', '').split(',').map((e) => e.trim().toLowerCase()).filter(Boolean),
+    apiHost:       {}, // tests point this at a stand-in
+    // Price IDs made in the Stripe dashboard. Any left blank is created by the app.
+    priceIds: {
+      STARTER: { month: optional('STRIPE_PRICE_ANALYST_MONTHLY', ''), year: optional('STRIPE_PRICE_ANALYST_YEARLY', '') },
+      PRO:     { month: optional('STRIPE_PRICE_DESK_MONTHLY', ''),    year: optional('STRIPE_PRICE_DESK_YEARLY', '') },
+    },
+  },
+
   nexgen: {
     apiKey:    required('NEXGEN_API_KEY'),
     baseUrl:   required('NEXGEN_BASE_URL'),

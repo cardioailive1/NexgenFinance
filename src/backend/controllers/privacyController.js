@@ -169,6 +169,17 @@ async function requestDeletion(req, res) {
       });
     }
 
+    // Stop billing before the account goes. If Stripe cannot be reached, keep the account.
+    const billed = await prisma.user.findUnique({ where: { id: req.user.id }, select: { stripeCustomerId: true } });
+    if (billed?.stripeCustomerId && config.billing.secretKey) {
+      try {
+        await require('../services/billing/stripe').cancelAll(billed.stripeCustomerId);
+      } catch (err) {
+        logger.error('Could not cancel subscription', { error: err.message, userId: req.user.id });
+        return res.status(502).json({ error: 'Your subscription could not be cancelled, so nothing was deleted. Try again shortly.' });
+      }
+    }
+
     const dataRequest = await prisma.dataRequest.create({
       data: { userId: req.user.id, type: 'delete', status: 'PROCESSING', requestIp: req.ip },
     });

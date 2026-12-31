@@ -413,64 +413,68 @@ a{color:inherit}
       <button onclick="document.getElementById('upgradeWall').classList.remove('on')" style="position:absolute;top:24px;right:24px;width:34px;height:34px;border-radius:8px;background:var(--a2);border:1px solid var(--b2);color:var(--accent);font-size:15px;cursor:pointer">&#x2715;</button>
       <div style="font-family:var(--mono);font-size:9px;color:var(--accent);letter-spacing:3px;text-transform:uppercase;margin-bottom:10px">Pricing</div>
       <h2 style="font-family:var(--display);font-size:30px;font-weight:800;color:var(--strong);margin-bottom:8px">Choose Your Plan</h2>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:32px">All plans include NexGen Ultra &mdash; cancel anytime</p>
+      <p style="font-size:13px;color:var(--muted);margin-bottom:32px">Start free. Upgrade when you need more.</p>
+    </div>
+
+    <div style="display:flex;justify-content:center;gap:8px;margin-bottom:20px">
+      <button type="button" class="btn btn-primary" data-interval="month" onclick="nxBilling.interval('month')">Monthly</button>
+      <button type="button" class="btn btn-ghost" data-interval="year" onclick="nxBilling.interval('year')">Yearly (2 months free)</button>
     </div>
 
     <div class="plan-grid">
 
       <div class="plan-card">
         <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Free</div>
-        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px">$0<span style="font-size:11px;font-weight:400;color:var(--muted)">/mo</span></div>
+        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px"><span>$0</span><span style="font-size:11px;font-weight:400;color:var(--muted)"></span></div>
         <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">no credit card</div>
         <ul style="list-style:none;display:flex;flex-direction:column;gap:9px;margin-bottom:18px;flex:1">
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>3 reports/month</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Income statements</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>PDF export</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>10 reports to try every workspace and agent</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>No time limit</li>
         </ul>
-        <button onclick="document.getElementById('upgradeWall').classList.remove('on');showAuth('up')" class="btn btn-ghost" style="width:100%;justify-content:center">Get Started</button>
+        <button onclick="document.getElementById('upgradeWall').classList.remove('on')" class="btn btn-ghost" style="width:100%;justify-content:center">Keep using Free</button>
       </div>
 
       <div class="plan-card">
-        <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Starter</div>
-        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px">$29<span style="font-size:11px;font-weight:400;color:var(--muted)">/mo</span></div>
-        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">cancel anytime</div>
+        <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Analyst</div>
+        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px"><span data-price="analyst">$69</span><span style="font-size:11px;font-weight:400;color:var(--muted)" data-unit> /user/mo</span></div>
+        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">one user</div>
         <ul style="list-style:none;display:flex;flex-direction:column;gap:9px;margin-bottom:18px;flex:1">
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>25 reports/month</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>All financial statements</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Basic accounting tools</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>PDF + Word export</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Statements, accounting and audit workspace</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Finance agent</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>50 reports a month</li>
         </ul>
-        <button onclick="upgradeTo('starter')" class="btn btn-ghost" style="width:100%;justify-content:center">Subscribe</button>
+        <button onclick="nxBilling.subscribe('analyst')" class="btn btn-ghost" style="width:100%;justify-content:center">Subscribe</button>
       </div>
 
       <div class="plan-card popular">
-        <div style="position:absolute;top:-11px;left:50%;transform:translateX(-50%);background:var(--accent);color:var(--bg);font-family:var(--mono);font-size:8px;font-weight:700;padding:3px 12px;border-radius:20px;letter-spacing:1px;white-space:nowrap">&#x2605; MOST POPULAR</div>
-        <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Professional</div>
-        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px">$79<span style="font-size:11px;font-weight:400;color:var(--muted)">/mo</span></div>
-        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">cancel anytime</div>
+        <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Desk</div>
+        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px"><span data-price="desk">$199</span><span style="font-size:11px;font-weight:400;color:var(--muted)" data-unit> /user/mo</span></div>
+        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">one user</div>
         <ul style="list-style:none;display:flex;flex-direction:column;gap:9px;margin-bottom:18px;flex:1">
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Unlimited reports</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Full accounting + audit suite</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Market analysis tools</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Priority support</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Everything in Analyst</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Market and Trading agents</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Market Analysis and Trading Agent</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>300 reports a month</li>
         </ul>
-        <button onclick="upgradeTo('pro')" class="btn btn-primary" style="width:100%;justify-content:center">Subscribe</button>
+        <button onclick="nxBilling.subscribe('desk')" class="btn btn-primary" style="width:100%;justify-content:center">Subscribe</button>
       </div>
 
       <div class="plan-card">
-        <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Enterprise</div>
-        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px">Custom</div>
-        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">tailored contract</div>
+        <div style="font-size:13px;font-weight:700;color:var(--strong);margin-bottom:4px">Firm</div>
+        <div style="font-size:26px;font-weight:800;color:var(--accent);margin-bottom:2px"><span>Custom</span><span style="font-size:11px;font-weight:400;color:var(--muted)"></span></div>
+        <div style="font-family:var(--mono);font-size:8px;color:var(--muted);margin-bottom:14px">annual contract</div>
         <ul style="list-style:none;display:flex;flex-direction:column;gap:9px;margin-bottom:18px;flex:1">
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Everything in Pro</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Multi-entity consolidation</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Dedicated account manager</li>
-          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>SSO + custom integrations</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Everything in Desk</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Live Trading and NexGenPredict, where approved</li>
+          <li style="font-size:11.5px;color:var(--dim);display:flex;gap:6px"><span style="color:var(--green)">&#x2713;</span>Report volume set in your contract</li>
         </ul>
-        <button onclick="window.location.href='mailto:support@corverxis.com?subject=NexGen Finance Enterprise'" class="btn btn-ghost" style="width:100%;justify-content:center">Contact Sales</button>
+        <button onclick="window.location.href='mailto:support@corverxis.com?subject=NexGen Finance Firm plan'" class="btn btn-ghost" style="width:100%;justify-content:center">Contact Sales</button>
       </div>
 
     </div>
+
+    <p id="billingNote" style="font-size:11.5px;color:var(--muted);text-align:center;margin-top:18px">Prices in US dollars. Paid plans renew automatically each month or year until you cancel. Cancel any time in Manage billing; access lasts to the end of the period you paid for.</p>
+    <div style="text-align:center;margin-top:10px"><button type="button" id="billingManage" class="btn btn-ghost" style="display:none" onclick="nxBilling.manage()">Manage billing</button></div>
   </div>
 </div>
 <!-- ══════════════════════════════════════════════════════════ -->
@@ -1353,8 +1357,10 @@ function generateReport(type){
       return null;
     }
     if(r.status === 402){
-      document.getElementById('outputBody').innerHTML = '<div style="color:var(--amber);font-size:13px;padding:10px">&#x26A0; Trial limit reached. Upgrade to Pro for unlimited reports.</div>';
-      return null;
+      return r.json().catch(function(){ return {}; }).then(function(e){
+        document.getElementById('outputBody').innerHTML = '<div style="color:var(--amber);font-size:13px;padding:10px">&#x26A0; ' + esc(e.error || 'Your plan does not cover this.') + ' <a href="#" onclick="document.getElementById(\'upgradeWall\').classList.add(\'on\');return false" style="color:var(--accent)">See plans</a></div>';
+        return null;
+      });
     }
     if(!r.ok){
       return r.json().then(function(e){
@@ -1507,7 +1513,7 @@ function mdRender(text){
 function checkTrial(){
   // Gate is enforced server-side; this is just a client-side UX hint
   if (!_user) return false;
-  if (_user.plan === 'PRO' || _user.plan === 'ENTERPRISE') return true;
+  if (_user.plan !== 'FREE') return true; // paid limits are checked by the server
   if (_user.trialUsed >= _user.trialMax) {
     document.getElementById('upgradeWall').classList.add('on');
     return false;
@@ -1522,14 +1528,6 @@ function incrementTrial(){
     _user.trialUsed = (_user.trialUsed || 0) + 1;
     updateTrialDisplay(_user);
   }
-}
-
-function upgradeTo(plan){
-  var links = {
-    starter: 'https://buy.stripe.com/PLACEHOLDER_STARTER',
-    pro:     'https://buy.stripe.com/PLACEHOLDER_PRO'
-  };
-  window.open(links[plan] || 'mailto:support@corverxis.com', '_blank');
 }
 
 // ══════════════════════════════════════════════════════════════════
@@ -1633,7 +1631,7 @@ window.updateTrialDisplay = function(userOrRemaining) {
       el.style.background  = remaining === 0 ? 'rgba(255,92,92,.08)' : 'rgba(255,184,48,.08)';
     }
   } else {
-    el.textContent = plan + ' Plan';
+    el.textContent = ({ STARTER: 'Analyst', PRO: 'Desk', ENTERPRISE: 'Firm' }[plan] || plan) + ' plan';
     el.style.display    = 'inline-block';
     el.style.color      = 'var(--green)';
     el.style.borderColor = 'rgba(0,200,150,.3)';
@@ -1695,9 +1693,6 @@ window.doSignIn       = function() { window.location.href = '/auth.html'; };
 window.doSignUp       = function() { window.location.href = '/auth.html'; };
 window.forgotPassword = function() {
   toast('Password reset is managed by your OAuth provider (Google / GitHub / Microsoft).');
-};
-window.upgradeTo = function(plan) {
-  toast('Upgrade to ' + plan.toUpperCase() + ': contact support@corverxis.com');
 };
 
 // MFA stubs — managed by OAuth provider
@@ -1783,4 +1778,5 @@ document.addEventListener('keydown',function(e){ if(e.key==='Escape') closePriva
 <script src="/ibkr.js?v=1"></script>
 <script src="/predict.js?v=4"></script>
 <script src="/home.js?v=6"></script>
+<script src="/billing.js?v=1"></script>
 </body></html>

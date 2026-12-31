@@ -30,6 +30,7 @@ const privacyRoutes = require('./routes/privacy');
 const agentRoutes   = require('./routes/agents');
 const tradingRoutes = require('./routes/trading');
 const predictRoutes = require('./routes/predict');
+const billingRoutes = require('./routes/billing');
 
 const app = express();
 
@@ -61,6 +62,7 @@ app.use('/api/privacy', privacyRoutes);
 app.use('/api/agents',  agentRoutes);
 app.use('/api/trading', tradingRoutes);
 app.use('/api/predict', predictRoutes);
+app.use('/api/billing', billingRoutes);
 
 // ── Health & readiness endpoints (Render.com health check) ───────────────────
 app.get('/health', (req, res) => res.json({ status: 'ok', ts: new Date().toISOString() }));

@@ -5,6 +5,7 @@ const { runPipeline, metrics } = require('../services/agents/orchestrator');
 const { TEAMS } = require('../services/agents/definitions');
 const { saveReport, MAX_DOC_CHARS } = require('./reportController');
 const prisma = require('../config/prisma');
+const entitlements = require('../services/billing/entitlements');
 const auditService = require('../services/auditService');
 const logger = require('../utils/logger');
 
@@ -33,23 +34,15 @@ async function run(req, res) {
 
   const { team, subject, objective, documents = [] } = req.body;
   const runId = uuidv4();
-  let charged = false;
+  let credit = null;
   let timer;
   const abort = new AbortController();
 
   try {
-    // A run makes several model calls, so take the credit up front, from the
-    // database rather than the token, and give it back if the run fails.
-    const user = await prisma.user.findUnique({ where: { id: userId } });
-    if (!user) return res.status(401).json({ error: 'Please sign in again.' });
-    if (user.plan === 'FREE') {
-      const taken = await prisma.user.updateMany({
-        where: { id: userId, trialUsed: { lt: user.trialMax } },
-        data: { trialUsed: { increment: 1 } },
-      });
-      if (!taken.count) return res.status(402).json({ error: 'Trial limit reached', code: 'TRIAL_EXHAUSTED' });
-      charged = true;
-    }
+    // A run makes several model calls, so take the credit up front and give it back if the run fails.
+    const taken = await entitlements.reserve(userId, { team });
+    if (!taken.ok) return res.status(taken.status).json({ error: taken.error, code: taken.code });
+    credit = taken;
 
     res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform', 'X-Accel-Buffering': 'no' });
     const send = (event) => { if (!res.writableEnded) { res.write(`${JSON.stringify(event)}\n`); res.flush?.(); } };
@@ -68,7 +61,8 @@ async function run(req, res) {
       tokenCount: result.tokenCount,
       model: result.model,
     });
-    charged = false;
+    const { trialsRemaining } = credit;
+    credit = null; // saved: the credit is spent
 
     await auditService.log({
       userId, action: 'REPORT_GENERATE', resource: `report:${report.id}`, outcome: 'success',
@@ -78,7 +72,7 @@ async function run(req, res) {
 
     send({
       type: 'result', runId, output: result.output, quality: result.quality,
-      trialsRemaining: user.plan === 'FREE' ? Math.max(0, user.trialMax - user.trialUsed - 1) : null,
+      trialsRemaining,
     });
     res.end();
   } catch (err) {
@@ -89,10 +83,7 @@ async function run(req, res) {
   } finally {
     clearInterval(timer);
     active.delete(userId);
-    if (charged) {
-      await prisma.user.update({ where: { id: userId }, data: { trialUsed: { decrement: 1 } } })
-        .catch((e) => logger.error('Credit refund failed', { runId, userId, error: e.message }));
-    }
+    if (credit) await credit.refund();
   }
 }
 
