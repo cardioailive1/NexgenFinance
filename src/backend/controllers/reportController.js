@@ -5,6 +5,7 @@ const config          = require('../config');
 const logger          = require('../utils/logger');
 const auditService    = require('../services/auditService');
 const nexgenService   = require('../services/nexgenService');
+const entitlements = require('../services/billing/entitlements');
 const searchService   = require('../services/searchService');
 const { encrypt, decrypt, hash } = require('../services/encryptionService');
 
@@ -46,14 +47,6 @@ function documentBlock(documents) {
   ].join('\n');
 }
 
-function canGenerate(user) {
-  if (user.plan === 'PRO' || user.plan === 'ENTERPRISE') return { ok: true };
-  if (user.trialUsed >= user.trialMax) {
-    return { ok: false, reason: 'Trial limit reached', code: 'TRIAL_EXHAUSTED' };
-  }
-  return { ok: true };
-}
-
 function retainUntil() {
   const d = new Date();
   d.setFullYear(d.getFullYear() + RETENTION_YEARS);
@@ -74,11 +67,15 @@ async function generate(req, res) {
   const { module: mod, reportType, prompt, inputData, documents = [] } = req.body;
   const user = req.user;
 
-  // Trial / plan gate
-  const access = canGenerate(user);
-  if (!access.ok) {
-    return res.status(402).json({ error: access.reason, code: access.code });
+  // Plan and credit check, against the database
+  let credit;
+  try {
+    credit = await entitlements.reserve(user.id, { module: mod });
+  } catch (err) {
+    logger.error('Plan check failed', { error: err.message, userId: user.id });
+    return res.status(500).json({ error: 'Report generation failed. Please try again.' });
   }
+  if (!credit.ok) return res.status(credit.status).json({ error: credit.error, code: credit.code });
 
   let report;
   try {
@@ -109,14 +106,8 @@ async function generate(req, res) {
         },
       });
 
-      // Increment usage counters
-      await tx.user.update({
-        where: { id: user.id },
-        data: {
-          trialUsed:    user.plan === 'FREE' ? { increment: 1 } : undefined,
-          reportsTotal: { increment: 1 },
-        },
-      });
+      // The credit was taken before the model call
+      await tx.user.update({ where: { id: user.id }, data: { reportsTotal: { increment: 1 } } });
 
       return r;
     });
@@ -141,11 +132,10 @@ async function generate(req, res) {
       tokenCount,
       model,
       createdAt: report.createdAt,
-      trialsRemaining: user.plan === 'FREE'
-        ? Math.max(0, user.trialMax - user.trialUsed - 1)
-        : null,
+      trialsRemaining: credit.trialsRemaining,
     });
   } catch (err) {
+    if (!report) await credit.refund();
     logger.error('Report generation failed', { error: err.message, userId: user.id, mod });
 
     await auditService.log({

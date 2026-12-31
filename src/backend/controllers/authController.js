@@ -5,6 +5,7 @@ const prisma      = require('../config/prisma');
 const config      = require('../config');
 const logger      = require('../utils/logger');
 const auditService = require('../services/auditService');
+const { effectivePlan } = require('../services/billing/entitlements');
 const { randomToken } = require('../services/encryptionService');
 
 const ACCESS_TTL_MS  = parseDuration(config.jwt.accessTtl);
@@ -182,7 +183,15 @@ async function logoutAll(req, res) {
  * GET /api/auth/me
  */
 async function me(req, res) {
-  const { id, email, name, avatar, role, plan, trialUsed, trialMax, reportsTotal, createdAt } = req.user;
+  // Plan and usage change between sign-ins (payment, cancellation), so read them fresh.
+  let current = req.user;
+  try {
+    const row = await prisma.user.findUnique({ where: { id: req.user.id } });
+    if (row) current = { ...row, plan: effectivePlan(row) };
+  } catch (err) {
+    logger.warn('Could not refresh account', { error: err.message });
+  }
+  const { id, email, name, avatar, role, plan, trialUsed, trialMax, reportsTotal, createdAt } = current;
   res.json({ id, email, name, avatar, role, plan, trialUsed, trialMax, reportsTotal, createdAt });
 }
 

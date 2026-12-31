@@ -16,6 +16,7 @@
     "test:agents": "node --test tests/agents/agents.spec.js",
     "test:predict": "node --test tests/predict/*.spec.js",
     "test:trading": "node --test tests/trading/*.spec.js",
+    "test:billing": "node --test tests/billing/*.spec.js",
     "eval:agents": "node scripts/eval-agents.js",
     "test:coverage": "jest --coverage"
   },
@@ -44,6 +45,7 @@
     "passport-google-oauth20": "^2.0.0",
     "passport-microsoft": "^1.0.0",
     "redis": "^4.6.14",
+    "stripe": "^23.4.0",
     "uuid": "^10.0.0",
     "winston": "^3.13.0",
     "winston-daily-rotate-file": "^5.0.0",
